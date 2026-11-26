@@ -781,7 +781,6 @@ MonoBehaviour:
   m_Name: Android
   m_EditorClassIdentifier: Unity.XR.OpenXR::UnityEngine.XR.OpenXR.OpenXRSettings
   features:
-  - {fileID: 3994021612106754379}
   - {fileID: 178022879462129242}
   - {fileID: -3654904682082712197}
   - {fileID: 2910110003688049373}
@@ -800,6 +799,7 @@ MonoBehaviour:
   - {fileID: 5563361954877453596}
   - {fileID: 423437462957359704}
   - {fileID: -4296280782266455803}
+  - {fileID: 3994021612106754379}
   - {fileID: -5838071453668643900}
   - {fileID: 5925052862059130749}
   - {fileID: 7862960673039260229}
