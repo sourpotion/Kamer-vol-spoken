@@ -80,6 +80,10 @@ public class GhostAI : MonoBehaviour
     public float chargeDuration = 2f;
     public float attackDistance = 1f;
 
+    [Min(0)]
+    public int attackDamage = 25;
+    public PlayerHealth playerHealth;
+
     [Header("Retreat")]
     public float retreatSpeed = 6f;
     public float retreatDuration = 1f;
@@ -344,9 +348,16 @@ public class GhostAI : MonoBehaviour
 
         if (distance <= attackDistance)
         {
-            Debug.Log("Ghost attacked the player!");
+            if (playerHealth != null)
+            {
+                playerHealth.TakeDamage(attackDamage);
 
-            // Add player damage here later.
+                Debug.Log(
+                    "Ghost dealt " + attackDamage +
+                    " damage! Player health: " +
+                    playerHealth.Current
+                );
+            }
 
             ChangeState(GhostState.Cooldown);
         }

@@ -129,7 +129,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GhostAI
   currentState: 0
   player: {fileID: 0}
-  ghostRenderer: {fileID: 0}
+  ghostRenderer: {fileID: 2891836207034559643}
   passiveMaterial: {fileID: 2100000, guid: a2509191c44971045bae9fd6a1cff091, type: 2}
   aggravatedMaterial: {fileID: 2100000, guid: 045d0875ffc8fc74f8ff8cd79bcd014c, type: 2}
   attackingMaterial: {fileID: 2100000, guid: e39203430b41c734fbc07b381e843943, type: 2}
