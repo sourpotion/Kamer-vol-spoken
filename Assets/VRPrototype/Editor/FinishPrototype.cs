@@ -49,12 +49,12 @@ public static class FinishPrototype
                 var all=rig.GetComponentsInChildren<Transform>(true);
                 var controller=all.First(t=>t.name==side+" Controller");
                 var model=controller.GetComponentsInChildren<Transform>(true).First(t=>t.name==side+" Controller Visual");
-                foreach (var mesh in model.GetComponentsInChildren<Renderer>(true)) mesh.forceRenderingOff=true;
+                model.gameObject.SetActive(false);
                 if (!controller.Find("Controller shell"))
                     Part(controller,"Controller shell",PrimitiveType.Capsule,new Vector3(.045f,.057f,.045f),handMaterial).localRotation=Quaternion.Euler(58,0,0);
                 var hand=all.First(t=>t.name==side+" Hand");
                 if(hand.GetComponentInChildren<HandMarkers>(true)) continue;
-                foreach(var mesh in hand.GetComponentsInChildren<SkinnedMeshRenderer>(true)) mesh.forceRenderingOff=true;
+
                 var visual=new GameObject("Hand markers");
                 visual.transform.SetParent(hand,false);
                 var markers=visual.AddComponent<HandMarkers>();
@@ -78,6 +78,14 @@ public static class FinishPrototype
             GameObject.Find("Walkable floor").GetComponent<MeshRenderer>().sharedMaterial=floorMaterial;
             var obstacle=GameObject.Find("Obstacle");
             if(obstacle) obstacle.GetComponent<MeshRenderer>().sharedMaterial=obstacleMaterial;
+            var session=Object.FindAnyObjectByType<PrototypeSession>();
+            var providers=session.vignette.locomotionVignetteProviders;
+            if (!providers.Any(p=>p.locomotionProvider==session.turn))
+            {
+                providers.Add(new UnityEngine.XR.Interaction.Toolkit.Locomotion.Comfort.LocomotionVignetteProvider
+                    {locomotionProvider=session.turn,enabled=true});
+                PrefabUtility.RecordPrefabInstancePropertyModifications(session.vignette);
+            }
             var area=Object.FindAnyObjectByType<ClearTeleportArea>();
             if(area) area.teleportationProvider=area.session.teleport;
             EditorSceneManager.MarkSceneDirty(scene);

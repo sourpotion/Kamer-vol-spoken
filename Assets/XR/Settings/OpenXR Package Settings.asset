@@ -645,7 +645,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 96ded9c8561d1054d9f3dd5e67e2a68a, type: 3}
   m_Name: QuestRefreshRate Android
   m_EditorClassIdentifier: Assembly-CSharp::QuestRefreshRate
-  m_enabled: 0
+  m_enabled: 1
   nameUi: Prototype display refresh rate
   version: 1.0.0
   featureIdInternal: vrprototype.display-refresh-rate

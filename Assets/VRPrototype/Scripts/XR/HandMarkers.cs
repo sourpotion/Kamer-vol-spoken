@@ -10,6 +10,13 @@ public sealed class HandMarkers : MonoBehaviour
     public Transform palm, thumb, index, middle, ring, little;
     readonly List<XRHandSubsystem> systems = new();
 
+    void Awake()
+    {
+        // The sample can toggle its skinned meshes when tracking changes.
+        foreach (var mesh in transform.parent.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            mesh.forceRenderingOff = true;
+    }
+
     void OnEnable()
     {
         SubsystemManager.GetSubsystems(systems);

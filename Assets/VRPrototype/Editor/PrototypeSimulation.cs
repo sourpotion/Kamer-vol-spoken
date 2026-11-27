@@ -1,5 +1,6 @@
 using System.Collections;
 using UnityEditor;
+using UnityEngine.XR.Interaction.Toolkit.Interactors;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.XR.Interaction.Toolkit.Inputs.Simulation;
@@ -20,6 +21,10 @@ public static class PrototypeSimulation
     static IEnumerator Exercise(PrototypeSession s)
     {
         var rig = s.head.GetComponentInParent<XROrigin>();
+        var simulator = Object.FindAnyObjectByType<XRInteractionSimulator>();
+        if (simulator) simulator.gameObject.SetActive(false);
+        var routing = InputSystem.settings.editorInputBehaviorInPlayMode;
+        InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
         var headset = InputSystem.AddDevice<XRSimulatedHMD>();
         var left = InputSystem.AddDevice<XRSimulatedController>();
         var right = InputSystem.AddDevice<XRSimulatedController>();
@@ -31,7 +36,7 @@ public static class PrototypeSimulation
             deviceRotation=Quaternion.identity, devicePosition=new Vector3(-.2f,1.15f,.3f)};
         var rightState = leftState;
         rightState.devicePosition.x = .2f;
-        rightState.deviceRotation = Quaternion.Euler(24,0,0);
+        rightState.deviceRotation = Quaternion.Euler(40,-65,0);
         try
         {
             InputSystem.QueueStateEvent(left,leftState);
@@ -40,14 +45,39 @@ public static class PrototypeSimulation
                 deviceRotation=Quaternion.identity, centerEyeRotation=Quaternion.identity,
                 devicePosition=Vector3.up*1.65f, centerEyePosition=Vector3.up*1.65f};
             InputSystem.QueueStateEvent(headset,pose);
+            InputSystem.Update();
             yield return new WaitForSecondsRealtime(.3f);
-            s.Toggle();
+            var watch = s.watches[0].transform;
+            var poke = System.Array.Find(rig.GetComponentsInChildren<XRPokeInteractor>(),
+                p => p.handedness == InteractorHandedness.Right);
+            if (poke)
+            {
+                var tracking = rig.CameraFloorOffsetObject.transform;
+                var finger = poke.GetAttachTransform(null);
+                var testPose = rightState;
+                testPose.deviceRotation = Quaternion.Inverse(tracking.rotation) * watch.rotation;
+                InputSystem.QueueStateEvent(right,testPose);
+                InputSystem.Update();
+                yield return null;
+                foreach(float depth in new[]{-.08f,-.035f,-.016f,-.008f,-.002f,.004f,.008f,-.008f,-.035f,-.08f})
+                {
+                    var target = watch.position + watch.forward * depth;
+                    testPose.devicePosition += tracking.InverseTransformVector(target-finger.position);
+                    InputSystem.QueueStateEvent(right,testPose);
+                    InputSystem.Update();
+                    yield return null;
+                    yield return null;
+                }
+            }
+            Check(s.State == PrototypeSession.Screen.Paused,"right controller physical watch tap");
+            if(s.State == PrototypeSession.Screen.Playing) s.Toggle();
             s.configure.onClick.Invoke();
             s.walk.onClick.Invoke();
             var headStart=s.head.localPosition;
             pose.devicePosition.x+=.12f;
             pose.centerEyePosition=pose.devicePosition;
             InputSystem.QueueStateEvent(headset,pose);
+            InputSystem.Update();
             yield return null;
             yield return null;
             Check(s.head.localPosition.x-headStart.x>.10f,"head tracking during pause");
@@ -57,13 +87,16 @@ public static class PrototypeSimulation
             var start = rig.transform.position;
             leftState.primary2DAxis = Vector2.up;
             InputSystem.QueueStateEvent(left,leftState);
+            InputSystem.Update();
             yield return new WaitForSeconds(.4f);
             Check(Vector3.ProjectOnPlane(rig.transform.position-start,Vector3.up).magnitude>.14f,"left-stick movement");
             leftState.primary2DAxis = Vector2.zero;
             InputSystem.QueueStateEvent(left,leftState);
+            InputSystem.Update();
             var facing = rig.transform.eulerAngles.y;
             rightState.primary2DAxis = Vector2.right;
             InputSystem.QueueStateEvent(right,rightState);
+            InputSystem.Update();
             yield return new WaitForSeconds(.12f);
             Check(Mathf.Abs(Mathf.Abs(Mathf.DeltaAngle(facing,rig.transform.eulerAngles.y))-30)<1,"right-stick snap turn");
             rightState.primary2DAxis = Vector2.zero;
@@ -74,8 +107,10 @@ public static class PrototypeSimulation
             s.done.onClick.Invoke();
             start = rig.transform.position;
             InputSystem.QueueStateEvent(right,rightState.WithButton(ControllerButton.PrimaryButton));
+            InputSystem.Update();
             yield return new WaitForSeconds(.3f);
-            InputSystem.QueueStateEvent(right,rightState);
+            InputSystem.QueueStateEvent(right,rightState.WithButton(ControllerButton.PrimaryButton,false));
+            InputSystem.Update();
             yield return new WaitForSeconds(.6f);
             Check(Vector3.ProjectOnPlane(rig.transform.position-start,Vector3.up).magnitude>.15f,"teleport release");
             Debug.Log("VR prototype simulation finished.");
@@ -85,6 +120,8 @@ public static class PrototypeSimulation
             InputSystem.RemoveDevice(headset);
             InputSystem.RemoveDevice(left);
             InputSystem.RemoveDevice(right);
+            InputSystem.settings.editorInputBehaviorInPlayMode = routing;
+            if (simulator) simulator.gameObject.SetActive(true);
             if(s.State==PrototypeSession.Screen.Playing) s.Toggle();
             s.configure.onClick.Invoke();
             (originalWalk?s.walk:s.hop).onClick.Invoke();
