@@ -1509,6 +1509,63 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerHealth
   maximum: 100
+--- !u!1001 &2060908310
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 3515775035492310299, guid: 3d50a07a6ccac994a98bab4c9d400c33, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -3.729
+      objectReference: {fileID: 0}
+    - target: {fileID: 3515775035492310299, guid: 3d50a07a6ccac994a98bab4c9d400c33, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 8.752
+      objectReference: {fileID: 0}
+    - target: {fileID: 3515775035492310299, guid: 3d50a07a6ccac994a98bab4c9d400c33, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 12.035
+      objectReference: {fileID: 0}
+    - target: {fileID: 3515775035492310299, guid: 3d50a07a6ccac994a98bab4c9d400c33, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.08419271
+      objectReference: {fileID: 0}
+    - target: {fileID: 3515775035492310299, guid: 3d50a07a6ccac994a98bab4c9d400c33, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3515775035492310299, guid: 3d50a07a6ccac994a98bab4c9d400c33, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3515775035492310299, guid: 3d50a07a6ccac994a98bab4c9d400c33, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0.99644953
+      objectReference: {fileID: 0}
+    - target: {fileID: 3515775035492310299, guid: 3d50a07a6ccac994a98bab4c9d400c33, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3515775035492310299, guid: 3d50a07a6ccac994a98bab4c9d400c33, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3515775035492310299, guid: 3d50a07a6ccac994a98bab4c9d400c33, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4287807726949812129, guid: 3d50a07a6ccac994a98bab4c9d400c33, type: 3}
+      propertyPath: m_Name
+      value: LinnenBarrier (1)
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 3d50a07a6ccac994a98bab4c9d400c33, type: 3}
 --- !u!1 &2094405023
 GameObject:
   m_ObjectHideFlags: 0
@@ -1711,3 +1768,4 @@ SceneRoots:
   - {fileID: 685004065}
   - {fileID: 801979159}
   - {fileID: 1492639634324888827}
+  - {fileID: 2060908310}
