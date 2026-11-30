@@ -13,7 +13,8 @@ GameObject:
   - component: {fileID: 2891836207034559643}
   - component: {fileID: 6107763056552435014}
   - component: {fileID: 1757937979273660516}
-  m_Layer: 0
+  - component: {fileID: 6805925766879298890}
+  m_Layer: 3
   m_Name: GhostPlaceholder
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -107,7 +108,7 @@ CapsuleCollider:
     serializedVersion: 2
     m_Bits: 0
   m_LayerOverridePriority: 0
-  m_IsTrigger: 0
+  m_IsTrigger: 1
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 2
@@ -129,6 +130,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GhostAI
   currentState: 0
   player: {fileID: 0}
+  playerHealth: {fileID: 0}
   ghostRenderer: {fileID: 2891836207034559643}
   passiveMaterial: {fileID: 2100000, guid: a2509191c44971045bae9fd6a1cff091, type: 2}
   aggravatedMaterial: {fileID: 2100000, guid: 045d0875ffc8fc74f8ff8cd79bcd014c, type: 2}
@@ -164,8 +166,38 @@ MonoBehaviour:
   chargeSpeed: 12
   chargeDuration: 2
   attackDistance: 1
+  attackDamage: 25
   retreatSpeed: 6
   retreatDuration: 1
   retreatAggravation: 0.75
   repelTag: GhostRepellent
+  knockbackSpeed: 10
+  knockbackDuration: 0.3
   cooldownDuration: 3
+--- !u!54 &6805925766879298890
+Rigidbody:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2439543285905775530}
+  serializedVersion: 5
+  m_Mass: 1
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
+  m_CenterOfMass: {x: 0, y: 0, z: 0}
+  m_InertiaTensor: {x: 1, y: 1, z: 1}
+  m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ImplicitCom: 1
+  m_ImplicitTensor: 1
+  m_UseGravity: 0
+  m_IsKinematic: 0
+  m_Interpolate: 0
+  m_Constraints: 0
+  m_CollisionDetection: 0

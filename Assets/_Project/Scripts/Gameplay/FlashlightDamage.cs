@@ -1,7 +1,7 @@
 using UnityEngine;
 using System.Collections.Generic;
 
-public class FlashLight : MonoBehaviour
+public class FlashlightDamage : MonoBehaviour
 {
     [Header("References")]
     public Light flashlight;
@@ -85,10 +85,10 @@ public class FlashLight : MonoBehaviour
                 direction
             );
 
-            // Check if the ghost is inside the beam.
+            // Check whether the ghost is inside the beam.
             if (angle > halfAngle) continue;
 
-            // Check if an object is blocking the beam.
+            // Check whether something blocks the light.
             if (Physics.Raycast(
                 origin,
                 direction.normalized,
@@ -108,12 +108,10 @@ public class FlashLight : MonoBehaviour
                 continue;
             }
 
-            // Apply continuous damage.
             ghost.ReceiveFlashlightDamage(
                 damagePerSecond * Time.deltaTime
             );
 
-            // Prevent duplicate damage from multiple colliders.
             damagedGhosts.Add(ghost);
 
             if (drawDebugRays)

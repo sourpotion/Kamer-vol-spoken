@@ -9,7 +9,8 @@ public class GhostAI : MonoBehaviour
         Warning,
         Attacking,
         Retreating,
-        Cooldown
+        Cooldown,
+        Knockback
     }
 
     [Header("Current State")]
@@ -17,6 +18,7 @@ public class GhostAI : MonoBehaviour
 
     [Header("References")]
     public Transform player;
+    public PlayerHealth playerHealth;
     public Renderer ghostRenderer;
 
     [Header("Materials")]
@@ -82,7 +84,6 @@ public class GhostAI : MonoBehaviour
 
     [Min(0)]
     public int attackDamage = 25;
-    public PlayerHealth playerHealth;
 
     [Header("Retreat")]
     public float retreatSpeed = 6f;
@@ -92,6 +93,10 @@ public class GhostAI : MonoBehaviour
     public float retreatAggravation = 0.75f;
 
     public string repelTag = "GhostRepellent";
+
+    [Header("Knockback")]
+    public float knockbackSpeed = 10f;
+    public float knockbackDuration = 0.3f;
 
     [Header("Cooldown")]
     public float cooldownDuration = 3f;
@@ -114,6 +119,7 @@ public class GhostAI : MonoBehaviour
     private bool isDead;
 
     private Vector3 retreatDirection;
+    private Vector3 knockbackDirection;
 
     private float lastLightHitTime = -Mathf.Infinity;
 
@@ -147,6 +153,18 @@ public class GhostAI : MonoBehaviour
             );
 
             return;
+        }
+
+        if (playerHealth == null)
+        {
+            playerHealth =
+                player.GetComponentInParent<PlayerHealth>();
+
+            if (playerHealth == null)
+            {
+                playerHealth =
+                    player.GetComponentInChildren<PlayerHealth>();
+            }
         }
 
         baseHeight = transform.position.y;
@@ -192,6 +210,10 @@ public class GhostAI : MonoBehaviour
             case GhostState.Cooldown:
                 CooldownBehaviour();
                 break;
+
+            case GhostState.Knockback:
+                KnockbackBehaviour();
+                break;
         }
     }
 
@@ -225,6 +247,10 @@ public class GhostAI : MonoBehaviour
                 stateTimer = retreatDuration;
                 break;
 
+            case GhostState.Knockback:
+                stateTimer = knockbackDuration;
+                break;
+
             case GhostState.Cooldown:
                 stateTimer = cooldownDuration;
                 aggravation = 0f;
@@ -256,6 +282,7 @@ public class GhostAI : MonoBehaviour
 
             case GhostState.Aggravated:
             case GhostState.Retreating:
+            case GhostState.Knockback:
                 targetMaterial = aggravatedMaterial;
                 break;
 
@@ -371,12 +398,16 @@ public class GhostAI : MonoBehaviour
 
     void RetreatBehaviour()
     {
-        stateTimer -= Time.deltaTime;
+        float moveTime = Mathf.Min(
+            Time.deltaTime,
+            Mathf.Max(0f, stateTimer)
+        );
 
-        // Retreating ignores the flashlight slowdown.
         transform.position += retreatDirection
                               * retreatSpeed
-                              * Time.deltaTime;
+                              * moveTime;
+
+        stateTimer -= Time.deltaTime;
 
         FacePlayer();
 
@@ -385,12 +416,38 @@ public class GhostAI : MonoBehaviour
             aggravation =
                 maxAggravation * retreatAggravation;
 
-            // Start the post-retreat I-frame timer.
+            // I-frames continue after retreating.
             if (isInvulnerable)
             {
                 invulnerabilityTimer =
                     invulnerabilityDuration;
             }
+
+            ChangeState(GhostState.Aggravated);
+        }
+    }
+
+    // KNOCKBACK STATE
+
+    void KnockbackBehaviour()
+    {
+        float moveTime = Mathf.Min(
+            Time.deltaTime,
+            Mathf.Max(0f, stateTimer)
+        );
+
+        transform.position += knockbackDirection
+                              * knockbackSpeed
+                              * moveTime;
+
+        stateTimer -= Time.deltaTime;
+
+        FacePlayer();
+
+        if (stateTimer <= 0f)
+        {
+            aggravation =
+                maxAggravation * retreatAggravation;
 
             ChangeState(GhostState.Aggravated);
         }
@@ -449,13 +506,11 @@ public class GhostAI : MonoBehaviour
             maxBehaviourDuration
         );
 
-        // Change behaviour more often when aggravated.
         if (aggravated)
         {
             behaviourTimer *= 0.5f;
         }
 
-        // Randomly choose an orbit direction.
         orbitDirection =
             Random.value < 0.5f ? -1f : 1f;
 
@@ -465,7 +520,6 @@ public class GhostAI : MonoBehaviour
 
         isObserving = Random.value < chance;
 
-        // Drift closer when aggravated.
         float minimumDistance = aggravated
             ? minOrbitDistance * 0.7f
             : minOrbitDistance;
@@ -590,7 +644,6 @@ public class GhostAI : MonoBehaviour
 
     void UpdateFlashlightStatus()
     {
-        // I-frames cannot expire during a retreat.
         if (isInvulnerable &&
             currentState != GhostState.Retreating)
         {
@@ -605,7 +658,6 @@ public class GhostAI : MonoBehaviour
             }
         }
 
-        // Small tolerance to prevent slowdown flickering.
         isExposedToLight =
             !isInvulnerable &&
             Time.time - lastLightHitTime <= 0.1f;
@@ -615,15 +667,46 @@ public class GhostAI : MonoBehaviour
 
     public void ReceiveFlashlightDamage(float damage)
     {
-        if (isDead ||
-            isInvulnerable ||
-            damage <= 0f)
-        {
+        if (isDead || isInvulnerable || damage <= 0f)
             return;
-        }
 
         lastLightHitTime = Time.time;
         isExposedToLight = true;
+
+        TakeDamage(damage);
+    }
+
+    // PROJECTILE DAMAGE
+
+    public void ReceiveProjectileDamage(
+        float damage,
+        Vector3 hitDirection)
+    {
+        if (isDead || isInvulnerable || damage <= 0f)
+            return;
+
+        bool wasAttacking =
+            currentState == GhostState.Attacking;
+
+        TakeDamage(damage);
+
+        // Death and threshold retreats take priority.
+        if (isDead || isInvulnerable)
+            return;
+
+        // Only interrupt the ghost while it is charging.
+        if (wasAttacking)
+        {
+            ApplyKnockback(hitDirection);
+        }
+    }
+
+    // SHARED DAMAGE SYSTEM
+
+    public void TakeDamage(float damage)
+    {
+        if (isDead || isInvulnerable || damage <= 0f)
+            return;
 
         float newHealth = Mathf.Max(
             0f,
@@ -675,17 +758,39 @@ public class GhostAI : MonoBehaviour
         );
     }
 
+    // PROJECTILE KNOCKBACK
+
+    void ApplyKnockback(Vector3 direction)
+    {
+        if (isDead || isInvulnerable || player == null)
+            return;
+
+        direction.y = 0f;
+
+        if (direction.sqrMagnitude < 0.001f)
+        {
+            direction = -transform.forward;
+        }
+
+        knockbackDirection = direction.normalized;
+
+        ChangeState(GhostState.Knockback);
+
+        Debug.Log("Ghost charge interrupted!");
+    }
+
     // REPEL SYSTEM
 
     public void Repel()
     {
-        if (player == null || isDead) return;
+        if (isDead) return;
 
         if (currentState == GhostState.Retreating)
             return;
 
-        retreatDirection =
-            transform.position - player.position;
+        retreatDirection = player != null
+            ? transform.position - player.position
+            : -transform.forward;
 
         retreatDirection.y = 0f;
 
