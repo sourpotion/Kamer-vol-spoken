@@ -1989,6 +1989,34 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 257994551717660921, guid: 72817c51a84c8834290f361b17fa6c80, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: a7199c6342eef33ec869cf33605fe6a6, type: 2}
+    - target: {fileID: 790759804313613085, guid: 72817c51a84c8834290f361b17fa6c80, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: a7199c6342eef33ec869cf33605fe6a6, type: 2}
+    - target: {fileID: 1916050866908394739, guid: 72817c51a84c8834290f361b17fa6c80, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: a7199c6342eef33ec869cf33605fe6a6, type: 2}
+    - target: {fileID: 2111953273978535219, guid: 72817c51a84c8834290f361b17fa6c80, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: a7199c6342eef33ec869cf33605fe6a6, type: 2}
+    - target: {fileID: 2290852541385257715, guid: 72817c51a84c8834290f361b17fa6c80, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: a7199c6342eef33ec869cf33605fe6a6, type: 2}
+    - target: {fileID: 4811096336657620606, guid: 72817c51a84c8834290f361b17fa6c80, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: a7199c6342eef33ec869cf33605fe6a6, type: 2}
+    - target: {fileID: 7100580672272498979, guid: 72817c51a84c8834290f361b17fa6c80, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: a7199c6342eef33ec869cf33605fe6a6, type: 2}
     - target: {fileID: 7146647458277145757, guid: 72817c51a84c8834290f361b17fa6c80, type: 3}
       propertyPath: m_Name
       value: MapMockupKamervolSPOKEN (1)
@@ -2033,10 +2061,26 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 7880664077333355916, guid: 72817c51a84c8834290f361b17fa6c80, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: a7199c6342eef33ec869cf33605fe6a6, type: 2}
     - target: {fileID: 8047020474450236768, guid: 72817c51a84c8834290f361b17fa6c80, type: 3}
       propertyPath: m_Enabled
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 8200477362791875987, guid: 72817c51a84c8834290f361b17fa6c80, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: a7199c6342eef33ec869cf33605fe6a6, type: 2}
+    - target: {fileID: 8585393879833479845, guid: 72817c51a84c8834290f361b17fa6c80, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: a7199c6342eef33ec869cf33605fe6a6, type: 2}
+    - target: {fileID: 8993827251932542539, guid: 72817c51a84c8834290f361b17fa6c80, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: a7199c6342eef33ec869cf33605fe6a6, type: 2}
     - target: {fileID: 9007120536672551486, guid: 72817c51a84c8834290f361b17fa6c80, type: 3}
       propertyPath: m_Enabled
       value: 0
