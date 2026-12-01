@@ -4942,6 +4942,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -7511558181221131132, guid: b9a07c2efc2bede40873c9fd08a2eb1b, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: c2dfef6ffd2eb884b835cb9dd7ba1106, type: 2}
     - target: {fileID: 919132149155446097, guid: b9a07c2efc2bede40873c9fd08a2eb1b, type: 3}
       propertyPath: m_Name
       value: LinnenBarrier (1)
