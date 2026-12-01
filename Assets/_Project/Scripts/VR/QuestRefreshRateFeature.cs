@@ -12,7 +12,7 @@ using UnityEngine.XR.OpenXR.Features;
     OpenxrExtensionStrings = "XR_FB_display_refresh_rate", Version = "1.0.0",
     FeatureId = "vrprototype.display-refresh-rate")]
 #endif
-public sealed class QuestRefreshRate : OpenXRFeature
+public sealed class QuestRefreshRateFeature : OpenXRFeature
 {
     [SerializeField, Min(0)] float preferredHz = 90;
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]

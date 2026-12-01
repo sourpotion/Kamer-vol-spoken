@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.XR.Hands;
 
 // Replace this visual subtree to skin the rig without changing its interactors.
-public sealed class HandMarkers : MonoBehaviour
+public sealed class TrackedHandVisuals : MonoBehaviour
 {
     public bool left;
     public Transform trackingSpace;

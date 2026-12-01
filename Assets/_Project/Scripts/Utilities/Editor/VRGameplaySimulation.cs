@@ -6,19 +6,19 @@ using UnityEngine.InputSystem;
 using UnityEngine.XR.Interaction.Toolkit.Inputs.Simulation;
 using Unity.XR.CoreUtils;
 
-public static class PrototypeSimulation
+public static class VRGameplaySimulation
 {
-    [MenuItem("Tools/VR Prototype/Test gameplay with simulated controllers", true)]
+    [MenuItem("Tools/VR/Test gameplay with simulated controllers", true)]
     static bool Available() => Application.isPlaying && Object.FindAnyObjectByType<PlayerHealth>();
 
-    [MenuItem("Tools/VR Prototype/Test gameplay with simulated controllers")]
+    [MenuItem("Tools/VR/Test gameplay with simulated controllers")]
     public static void Run()
     {
-        var session = Object.FindAnyObjectByType<PrototypeSession>();
+        var session = Object.FindAnyObjectByType<GameSessionManager>();
         session.StartCoroutine(Exercise(session));
     }
 
-    static IEnumerator Exercise(PrototypeSession s)
+    static IEnumerator Exercise(GameSessionManager s)
     {
         var rig = s.head.GetComponentInParent<XROrigin>();
         var simulator = Object.FindAnyObjectByType<XRInteractionSimulator>();
@@ -30,13 +30,18 @@ public static class PrototypeSimulation
         var right = InputSystem.AddDevice<XRSimulatedController>();
         InputSystem.SetDeviceUsage(left, CommonUsages.LeftHand);
         InputSystem.SetDeviceUsage(right, CommonUsages.RightHand);
+        // Keep mock-runtime pointer devices out of this synthetic input test.
+        var actions = s.move.leftHandMoveInput.inputActionReference.action.actionMap.asset;
+        var previousDevices = actions.devices;
+        actions.devices = new InputDevice[] { headset, left, right };
         var originalWalk = s.move.enabled;
         var originalStrength = s.strength.value;
         var leftState = new XRSimulatedControllerState {isTracked=true, trackingState=3,
             deviceRotation=Quaternion.identity, devicePosition=new Vector3(-.2f,1.15f,.3f)};
         var rightState = leftState;
         rightState.devicePosition.x = .2f;
-        rightState.deviceRotation = Quaternion.Euler(40,-65,0);
+        // Aim at open floor behind the tool plinth.
+        rightState.deviceRotation = Quaternion.Euler(48,130,0);
         try
         {
             InputSystem.QueueStateEvent(left,leftState);
@@ -69,8 +74,8 @@ public static class PrototypeSimulation
                     yield return null;
                 }
             }
-            Check(s.State == PrototypeSession.Screen.Paused,"right controller physical watch tap");
-            if(s.State == PrototypeSession.Screen.Playing) s.Toggle();
+            Check(s.State == GameSessionManager.Screen.Paused,"right controller physical watch tap");
+            if(s.State == GameSessionManager.Screen.Playing) s.Toggle();
             s.configure.onClick.Invoke();
             s.walk.onClick.Invoke();
             var headStart=s.head.localPosition;
@@ -117,12 +122,13 @@ public static class PrototypeSimulation
         }
         finally
         {
+            actions.devices = previousDevices;
             InputSystem.RemoveDevice(headset);
             InputSystem.RemoveDevice(left);
             InputSystem.RemoveDevice(right);
             InputSystem.settings.editorInputBehaviorInPlayMode = routing;
             if (simulator) simulator.gameObject.SetActive(true);
-            if(s.State==PrototypeSession.Screen.Playing) s.Toggle();
+            if(s.State==GameSessionManager.Screen.Playing) s.Toggle();
             s.configure.onClick.Invoke();
             (originalWalk?s.walk:s.hop).onClick.Invoke();
             s.strength.value=originalStrength;

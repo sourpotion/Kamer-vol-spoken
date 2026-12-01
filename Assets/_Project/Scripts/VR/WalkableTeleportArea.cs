@@ -2,12 +2,12 @@ using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit.Interactors;
 using UnityEngine.XR.Interaction.Toolkit.Locomotion.Teleportation;
 
-public sealed class ClearTeleportArea : TeleportationArea
+public sealed class WalkableTeleportArea : TeleportationArea
 {
     public LayerMask obstacles = 1;
     [SerializeField, Min(.05f)] float minimumRadius = .25f;
     public CharacterController player;
-    public PrototypeSession session;
+    public GameSessionManager session;
 
     bool IsClear(RaycastHit hit)
     {

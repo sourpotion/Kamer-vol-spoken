@@ -6,9 +6,9 @@ using UnityEngine.XR.Interaction.Toolkit.Inputs.Readers;
 
 // Middle pinch aims the teleport ray. Index pinch remains available for normal UI selection.
 [DefaultExecutionOrder(-150)]
-public sealed class HandTeleport : MonoBehaviour
+public sealed class HandTeleportGesture : MonoBehaviour
 {
-    public PrototypeSession session;
+    public GameSessionManager session;
     public XRRayInteractor ray;
     readonly List<XRHandSubsystem> systems = new();
     bool aiming, releasing;

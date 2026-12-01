@@ -8,7 +8,7 @@ using UnityEngine.XR.Interaction.Toolkit.Locomotion.Teleportation;
 using UnityEngine.XR.Interaction.Toolkit.Locomotion.Turning;
 using UnityEngine.XR.Interaction.Toolkit.Samples.StarterAssets;
 
-public sealed class PrototypeSession : MonoBehaviour
+public sealed class GameSessionManager : MonoBehaviour
 {
     public enum Screen { Home, Loading, Playing, Paused, Settings }
     public Screen State { get; private set; }
@@ -26,7 +26,7 @@ public sealed class PrototypeSession : MonoBehaviour
     public TeleportationProvider teleport;
     public ControllerInputActionManager[] controllers;
     public TunnelingVignetteController vignette;
-    public WristWatch[] watches;
+    public SmartwatchController[] watches;
     public PlayerHealth health;
     public CanvasGroup panel, fade;
     public GameObject home, pause, settings;

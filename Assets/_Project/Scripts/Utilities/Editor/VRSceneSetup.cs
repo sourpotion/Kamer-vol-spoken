@@ -7,7 +7,7 @@ using UnityEngine;
 using UnityEngine.XR.OpenXR;
 using Unity.XR.CoreUtils;
 
-public static class FinishPrototype
+public static class VRSceneSetup
 {
     static Material Material(string name, Color color)
     {
@@ -53,11 +53,11 @@ public static class FinishPrototype
                 if (!controller.Find("Controller shell"))
                     Part(controller,"Controller shell",PrimitiveType.Capsule,new Vector3(.045f,.057f,.045f),handMaterial).localRotation=Quaternion.Euler(58,0,0);
                 var hand=all.First(t=>t.name==side+" Hand");
-                if(hand.GetComponentInChildren<HandMarkers>(true)) continue;
+                if(hand.GetComponentInChildren<TrackedHandVisuals>(true)) continue;
 
                 var visual=new GameObject("Hand markers");
                 visual.transform.SetParent(hand,false);
-                var markers=visual.AddComponent<HandMarkers>();
+                var markers=visual.AddComponent<TrackedHandVisuals>();
                 markers.left=side=="Left";
                 markers.trackingSpace=origin.CameraFloorOffsetObject.transform;
                 markers.palm=Part(visual.transform,"Palm",PrimitiveType.Cube,new Vector3(.066f,.022f,.07f),handMaterial);
@@ -78,7 +78,7 @@ public static class FinishPrototype
             GameObject.Find("Walkable floor").GetComponent<MeshRenderer>().sharedMaterial=floorMaterial;
             var obstacle=GameObject.Find("Obstacle");
             if(obstacle) obstacle.GetComponent<MeshRenderer>().sharedMaterial=obstacleMaterial;
-            var session=Object.FindAnyObjectByType<PrototypeSession>();
+            var session=Object.FindAnyObjectByType<GameSessionManager>();
             var providers=session.vignette.locomotionVignetteProviders;
             if (!providers.Any(p=>p.locomotionProvider==session.turn))
             {
@@ -86,7 +86,7 @@ public static class FinishPrototype
                     {locomotionProvider=session.turn,enabled=true});
                 PrefabUtility.RecordPrefabInstancePropertyModifications(session.vignette);
             }
-            var area=Object.FindAnyObjectByType<ClearTeleportArea>();
+            var area=Object.FindAnyObjectByType<WalkableTeleportArea>();
             if(area) area.teleportationProvider=area.session.teleport;
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
@@ -95,7 +95,7 @@ public static class FinishPrototype
         PlayerSettings.productName="Kamer vol spoken";
         PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android,"com.kamervolspoken.prototype");
         var xr=OpenXRSettings.GetSettingsForBuildTargetGroup(BuildTargetGroup.Android);
-        var rate=xr.GetFeature<QuestRefreshRate>();
+        var rate=xr.GetFeature<QuestRefreshRateFeature>();
         if(rate) {rate.enabled=true; EditorUtility.SetDirty(rate);}
         AssetDatabase.SaveAssets();
     }

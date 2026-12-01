@@ -254,7 +254,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 9b8952006ef44854a9cf889cce450d0a, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::WristWatch
+  m_EditorClassIdentifier: Assembly-CSharp::SmartwatchController
   label: {fileID: 1917914492832962377}
   fill: {fileID: 2048448168861816971}
   cooldown: 0.35

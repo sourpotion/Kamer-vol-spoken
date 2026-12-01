@@ -4,15 +4,15 @@ using UnityEngine.UI;
 using UnityEngine.XR.Interaction.Toolkit.UI;
 using UnityEngine.XR.Interaction.Toolkit.Interactors;
 
-public sealed class WristWatch : MonoBehaviour, IPointerClickHandler
+public sealed class SmartwatchController : MonoBehaviour, IPointerClickHandler
 {
     public Text label;
     public Image fill;
     [SerializeField] float cooldown = .35f;
     float nextTap;
-    PrototypeSession session;
+    GameSessionManager session;
     PlayerHealth health;
-    public void Bind(PrototypeSession owner, PlayerHealth source)
+    public void Bind(GameSessionManager owner, PlayerHealth source)
     {
         session = owner;
         health = source;

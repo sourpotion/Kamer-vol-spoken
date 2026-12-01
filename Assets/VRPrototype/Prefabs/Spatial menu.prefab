@@ -2458,7 +2458,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 0af24cf0601c31c49a06d6e712562598, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PrototypeSession
+  m_EditorClassIdentifier: Assembly-CSharp::GameSessionManager
   homeScene: 0
   head: {fileID: 0}
   locomotion: {fileID: 0}

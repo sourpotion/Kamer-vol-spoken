@@ -1129,7 +1129,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d5ab2c283899e7b40b74caca213129fe, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::HandMarkers
+  m_EditorClassIdentifier: Assembly-CSharp::TrackedHandVisuals
   left: 1
   trackingSpace: {fileID: 230807170926386845}
   palm: {fileID: 7907161939322709595}
@@ -1277,7 +1277,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d5ab2c283899e7b40b74caca213129fe, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::HandMarkers
+  m_EditorClassIdentifier: Assembly-CSharp::TrackedHandVisuals
   left: 0
   trackingSpace: {fileID: 230807170926386845}
   palm: {fileID: 1419995943115015986}

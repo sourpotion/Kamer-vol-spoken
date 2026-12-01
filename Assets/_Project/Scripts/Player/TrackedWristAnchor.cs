@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.XR.Hands;
 
-public sealed class OpticalWrist : MonoBehaviour
+public sealed class TrackedWristAnchor : MonoBehaviour
 {
     public Transform origin;
     public Vector3 positionOffset, rotationOffset;
