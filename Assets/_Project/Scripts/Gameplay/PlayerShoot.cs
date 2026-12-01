@@ -8,23 +8,21 @@ public class PlayerShoot : MonoBehaviour
 {
     [Header("References")]
     public GameObject projectilePrefab;
-    public Transform firePoint;
-    public Camera playerCamera;
+    public Light flashlight;
 
     [Header("Shooting")]
     [Min(0.01f)]
     public float fireCooldown = 0.5f;
 
-    public float aimDistance = 100f;
-    public LayerMask aimLayers;
+    public float spawnOffset = 0.2f;
 
     private float nextFireTime;
 
     void Awake()
     {
-        if (playerCamera == null)
+        if (flashlight == null)
         {
-            playerCamera = GetComponentInChildren<Camera>();
+            flashlight = GetComponentInChildren<Light>();
         }
     }
 
@@ -39,7 +37,7 @@ public class PlayerShoot : MonoBehaviour
         shootPressed = Input.GetMouseButtonDown(0);
 #endif
 
-        if (shootPressed && Time.time >= nextFireTime)
+        if (shootPressed)
         {
             Shoot();
         }
@@ -50,52 +48,24 @@ public class PlayerShoot : MonoBehaviour
         if (Time.time < nextFireTime)
             return;
 
-        if (projectilePrefab == null ||
-            firePoint == null ||
-            playerCamera == null)
+        if (projectilePrefab == null || flashlight == null)
         {
-            Debug.LogWarning(
-                "PlayerShoot is missing a reference."
-            );
-
+            Debug.LogWarning("PlayerShoot is missing a reference.");
             return;
         }
 
-        nextFireTime = Time.time + fireCooldown;
+        Transform origin = flashlight.transform;
 
-        // Aim towards the centre of the screen.
-        Ray ray = playerCamera.ViewportPointToRay(
-            new Vector3(0.5f, 0.5f, 0f)
-        );
-
-        Vector3 targetPoint =
-            ray.GetPoint(aimDistance);
-
-        if (Physics.Raycast(
-            ray,
-            out RaycastHit hit,
-            aimDistance,
-            aimLayers,
-            QueryTriggerInteraction.Collide))
-        {
-            targetPoint = hit.point;
-        }
-
-        Vector3 direction =
-            targetPoint - firePoint.position;
-
-        if (direction.sqrMagnitude < 0.001f)
-        {
-            direction = playerCamera.transform.forward;
-        }
-
-        Quaternion rotation =
-            Quaternion.LookRotation(direction);
+        Vector3 spawnPosition =
+            origin.position +
+            origin.forward * spawnOffset;
 
         Instantiate(
             projectilePrefab,
-            firePoint.position,
-            rotation
+            spawnPosition,
+            origin.rotation
         );
+
+        nextFireTime = Time.time + fireCooldown;
     }
 }
