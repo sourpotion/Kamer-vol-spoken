@@ -29,6 +29,7 @@ public class GhostAI : MonoBehaviour
     [Header("Health")]
     [Min(1f)]
     public float maxHealth = 100f;
+
     public float currentHealth;
 
     [Range(0.01f, 1f)]
@@ -68,8 +69,8 @@ public class GhostAI : MonoBehaviour
     public float floatFrequency = 1.5f;
 
     [Header("Aggravation")]
-    public float aggravationRadius = 4f;
     public float aggravation = 0f;
+    public float aggravationRadius = 4f;
     public float maxAggravation = 100f;
     public float aggravationRate = 10f;
     public float calmRate = 5f;
@@ -101,7 +102,13 @@ public class GhostAI : MonoBehaviour
     [Header("Cooldown")]
     public float cooldownDuration = 3f;
 
-    // Private variables
+    [Header("Modifier Debug")]
+    [SerializeField] private MonoBehaviour activeModifier;
+
+    [Header("Debug Settings")]
+    public bool debugLogs = true;
+
+    // PRIVATE VARIABLES
 
     private float orbitAngle;
     private float orbitDirection = 1f;
@@ -123,16 +130,44 @@ public class GhostAI : MonoBehaviour
 
     private float lastLightHitTime = -Mathf.Infinity;
 
+    // PUBLIC PROPERTIES
+
+    public bool IsDead => isDead;
+
+    public bool IsInvulnerable => isInvulnerable;
+
+    public bool IsExposedToLight => isExposedToLight;
+
+    public bool HasActiveModifier => activeModifier != null;
+
     private float MovementMultiplier =>
         isExposedToLight && !isInvulnerable
         ? flashlightSpeedMultiplier
         : 1f;
 
+    // ========================================
     // INITIALIZATION
+    // ========================================
 
     void Awake()
     {
+        maxHealth = Mathf.Max(1f, maxHealth);
         currentHealth = maxHealth;
+
+        isDead = false;
+        isInvulnerable = false;
+        isExposedToLight = false;
+
+        invulnerabilityTimer = 0f;
+        lastLightHitTime = -Mathf.Infinity;
+
+        activeModifier = null;
+
+        healthThreshold = Mathf.Clamp(
+            healthThreshold,
+            0.01f,
+            1f
+        );
 
         nextHealthThreshold =
             maxHealth * (1f - healthThreshold);
@@ -149,7 +184,8 @@ public class GhostAI : MonoBehaviour
         if (player == null)
         {
             Debug.LogWarning(
-                "Ghost AI has no player assigned."
+                "Ghost AI has no player assigned.",
+                this
             );
 
             return;
@@ -167,10 +203,19 @@ public class GhostAI : MonoBehaviour
             }
         }
 
+        if (playerHealth == null)
+        {
+            Debug.LogWarning(
+                "Ghost AI could not find PlayerHealth.",
+                this
+            );
+        }
+
         baseHeight = transform.position.y;
 
         floatOffset = Random.Range(
-            0f, Mathf.PI * 2f
+            0f,
+            Mathf.PI * 2f
         );
 
         currentOrbitDistance = orbitDistance;
@@ -179,11 +224,35 @@ public class GhostAI : MonoBehaviour
         ChangeState(GhostState.Passive);
     }
 
+    // ========================================
+    // MAIN UPDATE
+    // ========================================
+
     void Update()
     {
-        if (player == null || isDead) return;
+        if (isDead) return;
 
         UpdateFlashlightStatus();
+
+        if (player == null) return;
+
+        // Allow a variant to temporarily control
+        // the ghost's behaviour.
+
+        if (activeModifier != null)
+        {
+            if (currentState == GhostState.Aggravated &&
+                !isInvulnerable &&
+                activeModifier.isActiveAndEnabled)
+            {
+                FacePlayer();
+                return;
+            }
+
+            EndModifier(activeModifier);
+        }
+
+        // General AI state machine.
 
         switch (currentState)
         {
@@ -217,10 +286,91 @@ public class GhostAI : MonoBehaviour
         }
     }
 
+    // ========================================
+    // MODIFIER SYSTEM
+    // ========================================
+
+    public bool TryStartModifier(MonoBehaviour modifier)
+    {
+        if (modifier == null ||
+            !modifier.isActiveAndEnabled ||
+            player == null ||
+            isDead ||
+            isInvulnerable ||
+            activeModifier != null ||
+            currentState != GhostState.Aggravated)
+        {
+            return false;
+        }
+
+        activeModifier = modifier;
+
+        if (debugLogs)
+        {
+            Debug.Log(
+                "[GhostAI] Modifier started: " +
+                modifier.GetType().Name,
+                this
+            );
+        }
+
+        return true;
+    }
+
+    public bool IsModifierActive(MonoBehaviour modifier)
+    {
+        return modifier != null &&
+               modifier.isActiveAndEnabled &&
+               activeModifier == modifier &&
+               player != null &&
+               !isDead &&
+               !isInvulnerable &&
+               currentState == GhostState.Aggravated;
+    }
+
+    public void EndModifier(MonoBehaviour modifier)
+    {
+        if (modifier == null ||
+            activeModifier != modifier)
+        {
+            return;
+        }
+
+        activeModifier = null;
+
+        if (!isDead &&
+            currentState == GhostState.Aggravated &&
+            player != null)
+        {
+            UpdateOrbitAngle();
+            ChooseRandomBehaviour();
+            UpdateMaterial();
+        }
+
+        if (debugLogs)
+        {
+            Debug.Log(
+                "[GhostAI] Modifier ended: " +
+                modifier.GetType().Name,
+                this
+            );
+        }
+    }
+
+    // ========================================
     // STATE MACHINE
+    // ========================================
 
     void ChangeState(GhostState newState)
     {
+        // Normal AI transitions override modifiers.
+        // This allows retreats and other interruptions.
+
+        if (newState != GhostState.Aggravated)
+        {
+            activeModifier = null;
+        }
+
         currentState = newState;
 
         switch (newState)
@@ -262,10 +412,18 @@ public class GhostAI : MonoBehaviour
 
         UpdateMaterial();
 
-        Debug.Log("Ghost state: " + newState);
+        if (debugLogs)
+        {
+            Debug.Log(
+                "[GhostAI] State: " + newState,
+                this
+            );
+        }
     }
 
+    // ========================================
     // MATERIAL SYSTEM
+    // ========================================
 
     void UpdateMaterial()
     {
@@ -277,17 +435,20 @@ public class GhostAI : MonoBehaviour
         {
             case GhostState.Passive:
             case GhostState.Cooldown:
+
                 targetMaterial = passiveMaterial;
                 break;
 
             case GhostState.Aggravated:
             case GhostState.Retreating:
             case GhostState.Knockback:
+
                 targetMaterial = aggravatedMaterial;
                 break;
 
             case GhostState.Warning:
             case GhostState.Attacking:
+
                 targetMaterial = attackingMaterial;
                 break;
         }
@@ -299,11 +460,16 @@ public class GhostAI : MonoBehaviour
         }
     }
 
+    // ========================================
     // PASSIVE STATE
+    // ========================================
 
     void PassiveBehaviour()
     {
-        RandomMovement(passiveSpeed, orbitSpeed);
+        RandomMovement(
+            passiveSpeed,
+            orbitSpeed
+        );
 
         UpdateAggravation();
 
@@ -317,7 +483,9 @@ public class GhostAI : MonoBehaviour
         }
     }
 
+    // ========================================
     // AGGRAVATED STATE
+    // ========================================
 
     void AggravatedBehaviour()
     {
@@ -338,7 +506,9 @@ public class GhostAI : MonoBehaviour
         }
     }
 
+    // ========================================
     // WARNING STATE
+    // ========================================
 
     void WarningBehaviour()
     {
@@ -352,7 +522,9 @@ public class GhostAI : MonoBehaviour
         }
     }
 
+    // ========================================
     // ATTACKING STATE
+    // ========================================
 
     void AttackBehaviour()
     {
@@ -377,13 +549,24 @@ public class GhostAI : MonoBehaviour
         {
             if (playerHealth != null)
             {
+                int previousHealth =
+                    playerHealth.Current;
+
                 playerHealth.TakeDamage(attackDamage);
 
-                Debug.Log(
-                    "Ghost dealt " + attackDamage +
-                    " damage! Player health: " +
-                    playerHealth.Current
-                );
+                int damageDealt =
+                    previousHealth - playerHealth.Current;
+
+                if (debugLogs)
+                {
+                    Debug.Log(
+                        "[GhostAI] Player hit!" +
+                        " Damage: " + damageDealt +
+                        " | Remaining HP: " +
+                        playerHealth.Current,
+                        this
+                    );
+                }
             }
 
             ChangeState(GhostState.Cooldown);
@@ -394,7 +577,9 @@ public class GhostAI : MonoBehaviour
         }
     }
 
+    // ========================================
     // RETREATING STATE
+    // ========================================
 
     void RetreatBehaviour()
     {
@@ -403,9 +588,10 @@ public class GhostAI : MonoBehaviour
             Mathf.Max(0f, stateTimer)
         );
 
-        transform.position += retreatDirection
-                              * retreatSpeed
-                              * moveTime;
+        transform.position +=
+            retreatDirection
+            * retreatSpeed
+            * moveTime;
 
         stateTimer -= Time.deltaTime;
 
@@ -416,7 +602,7 @@ public class GhostAI : MonoBehaviour
             aggravation =
                 maxAggravation * retreatAggravation;
 
-            // I-frames continue after retreating.
+            // Invulnerability continues after retreat.
             if (isInvulnerable)
             {
                 invulnerabilityTimer =
@@ -427,7 +613,9 @@ public class GhostAI : MonoBehaviour
         }
     }
 
+    // ========================================
     // KNOCKBACK STATE
+    // ========================================
 
     void KnockbackBehaviour()
     {
@@ -436,9 +624,10 @@ public class GhostAI : MonoBehaviour
             Mathf.Max(0f, stateTimer)
         );
 
-        transform.position += knockbackDirection
-                              * knockbackSpeed
-                              * moveTime;
+        transform.position +=
+            knockbackDirection
+            * knockbackSpeed
+            * moveTime;
 
         stateTimer -= Time.deltaTime;
 
@@ -453,13 +642,18 @@ public class GhostAI : MonoBehaviour
         }
     }
 
+    // ========================================
     // COOLDOWN STATE
+    // ========================================
 
     void CooldownBehaviour()
     {
         stateTimer -= Time.deltaTime;
 
-        RandomMovement(passiveSpeed, orbitSpeed);
+        RandomMovement(
+            passiveSpeed,
+            orbitSpeed
+        );
 
         if (stateTimer <= 0f)
         {
@@ -467,7 +661,9 @@ public class GhostAI : MonoBehaviour
         }
     }
 
+    // ========================================
     // AGGRAVATION SYSTEM
+    // ========================================
 
     void UpdateAggravation()
     {
@@ -494,7 +690,9 @@ public class GhostAI : MonoBehaviour
         );
     }
 
-    // RANDOM BEHAVIOUR
+    // ========================================
+    // RANDOM MOVEMENT
+    // ========================================
 
     void ChooseRandomBehaviour()
     {
@@ -530,7 +728,9 @@ public class GhostAI : MonoBehaviour
         );
     }
 
-    void RandomMovement(float speed, float angularSpeed)
+    void RandomMovement(
+        float speed,
+        float angularSpeed)
     {
         behaviourTimer -= Time.deltaTime;
 
@@ -563,14 +763,19 @@ public class GhostAI : MonoBehaviour
         FacePlayer();
     }
 
+    // ========================================
     // ORBIT MOVEMENT
+    // ========================================
 
-    void OrbitPlayer(float speed, float angularSpeed)
+    void OrbitPlayer(
+        float speed,
+        float angularSpeed)
     {
-        orbitAngle += angularSpeed
-                      * orbitDirection
-                      * MovementMultiplier
-                      * Time.deltaTime;
+        orbitAngle +=
+            angularSpeed
+            * orbitDirection
+            * MovementMultiplier
+            * Time.deltaTime;
 
         currentOrbitDistance = Mathf.MoveTowards(
             currentOrbitDistance,
@@ -580,7 +785,8 @@ public class GhostAI : MonoBehaviour
             * Time.deltaTime
         );
 
-        float radians = orbitAngle * Mathf.Deg2Rad;
+        float radians =
+            orbitAngle * Mathf.Deg2Rad;
 
         Vector3 offset = new Vector3(
             Mathf.Cos(radians),
@@ -611,6 +817,8 @@ public class GhostAI : MonoBehaviour
 
     void UpdateOrbitAngle()
     {
+        if (player == null) return;
+
         Vector3 offset =
             transform.position - player.position;
 
@@ -622,6 +830,8 @@ public class GhostAI : MonoBehaviour
 
     void FacePlayer()
     {
+        if (player == null) return;
+
         Vector3 direction =
             player.position - transform.position;
 
@@ -640,7 +850,9 @@ public class GhostAI : MonoBehaviour
         );
     }
 
-    // FLASHLIGHT STATUS
+    // ========================================
+    // FLASHLIGHT AND INVULNERABILITY
+    // ========================================
 
     void UpdateFlashlightStatus()
     {
@@ -654,7 +866,13 @@ public class GhostAI : MonoBehaviour
                 invulnerabilityTimer = 0f;
                 isInvulnerable = false;
 
-                Debug.Log("Ghost is vulnerable again.");
+                if (debugLogs)
+                {
+                    Debug.Log(
+                        "[GhostAI] Vulnerable again.",
+                        this
+                    );
+                }
             }
         }
 
@@ -663,12 +881,18 @@ public class GhostAI : MonoBehaviour
             Time.time - lastLightHitTime <= 0.1f;
     }
 
+    // ========================================
     // FLASHLIGHT DAMAGE
+    // ========================================
 
     public void ReceiveFlashlightDamage(float damage)
     {
-        if (isDead || isInvulnerable || damage <= 0f)
+        if (isDead ||
+            isInvulnerable ||
+            damage <= 0f)
+        {
             return;
+        }
 
         lastLightHitTime = Time.time;
         isExposedToLight = true;
@@ -676,14 +900,20 @@ public class GhostAI : MonoBehaviour
         TakeDamage(damage);
     }
 
+    // ========================================
     // PROJECTILE DAMAGE
+    // ========================================
 
     public void ReceiveProjectileDamage(
         float damage,
         Vector3 hitDirection)
     {
-        if (isDead || isInvulnerable || damage <= 0f)
+        if (isDead ||
+            isInvulnerable ||
+            damage <= 0f)
+        {
             return;
+        }
 
         bool wasAttacking =
             currentState == GhostState.Attacking;
@@ -694,19 +924,26 @@ public class GhostAI : MonoBehaviour
         if (isDead || isInvulnerable)
             return;
 
-        // Only interrupt the ghost while it is charging.
+        // Normal projectile knockback only
+        // interrupts melee charges.
         if (wasAttacking)
         {
             ApplyKnockback(hitDirection);
         }
     }
 
+    // ========================================
     // SHARED DAMAGE SYSTEM
+    // ========================================
 
     public void TakeDamage(float damage)
     {
-        if (isDead || isInvulnerable || damage <= 0f)
+        if (isDead ||
+            isInvulnerable ||
+            damage <= 0f)
+        {
             return;
+        }
 
         float newHealth = Mathf.Max(
             0f,
@@ -738,7 +975,9 @@ public class GhostAI : MonoBehaviour
         }
     }
 
+    // ========================================
     // HEALTH THRESHOLD RETREAT
+    // ========================================
 
     void TriggerDamageRetreat()
     {
@@ -750,19 +989,27 @@ public class GhostAI : MonoBehaviour
         isExposedToLight = false;
         lastLightHitTime = -Mathf.Infinity;
 
+        // Repel changes the state and interrupts
+        // any currently active variant ability.
         Repel();
 
-        Debug.Log(
-            "Ghost reached a health threshold! " +
-            "Remaining health: " + currentHealth
-        );
+        if (debugLogs)
+        {
+            Debug.Log(
+                "[GhostAI] Health threshold reached!" +
+                " Remaining HP: " + currentHealth,
+                this
+            );
+        }
     }
 
+    // ========================================
     // PROJECTILE KNOCKBACK
+    // ========================================
 
     void ApplyKnockback(Vector3 direction)
     {
-        if (isDead || isInvulnerable || player == null)
+        if (isDead || isInvulnerable)
             return;
 
         direction.y = 0f;
@@ -770,16 +1017,25 @@ public class GhostAI : MonoBehaviour
         if (direction.sqrMagnitude < 0.001f)
         {
             direction = -transform.forward;
+            direction.y = 0f;
         }
 
         knockbackDirection = direction.normalized;
 
         ChangeState(GhostState.Knockback);
 
-        Debug.Log("Ghost charge interrupted!");
+        if (debugLogs)
+        {
+            Debug.Log(
+                "[GhostAI] Charge interrupted!",
+                this
+            );
+        }
     }
 
+    // ========================================
     // REPEL SYSTEM
+    // ========================================
 
     public void Repel()
     {
@@ -797,6 +1053,7 @@ public class GhostAI : MonoBehaviour
         if (retreatDirection.sqrMagnitude < 0.001f)
         {
             retreatDirection = -transform.forward;
+            retreatDirection.y = 0f;
         }
 
         retreatDirection.Normalize();
@@ -806,15 +1063,21 @@ public class GhostAI : MonoBehaviour
 
     void OnTriggerEnter(Collider other)
     {
-        if (isDead || isInvulnerable) return;
+        if (isDead || isInvulnerable)
+            return;
 
-        if (other.CompareTag(repelTag))
+        if (string.IsNullOrEmpty(repelTag))
+            return;
+
+        if (other.gameObject.tag == repelTag)
         {
             Repel();
         }
     }
 
+    // ========================================
     // DEATH
+    // ========================================
 
     void Die()
     {
@@ -823,14 +1086,40 @@ public class GhostAI : MonoBehaviour
         isDead = true;
         currentHealth = 0f;
 
-        Debug.Log("Ghost has been destroyed!");
+        activeModifier = null;
 
-        // Add death particles, sounds or animations here.
+        if (debugLogs)
+        {
+            Debug.Log(
+                "[GhostAI] Ghost destroyed!",
+                this
+            );
+        }
 
         Destroy(gameObject);
     }
 
-    // DEBUG GIZMOS
+    // ========================================
+    // DEBUG TOOLS
+    // ========================================
+
+    [ContextMenu("Test Damage")]
+    void TestDamage()
+    {
+        if (!Application.isPlaying)
+            return;
+
+        float previousHealth = currentHealth;
+
+        TakeDamage(15f);
+
+        Debug.Log(
+            "[GhostAI] Test Damage: " +
+            previousHealth + " -> " +
+            currentHealth,
+            this
+        );
+    }
 
     void OnDrawGizmosSelected()
     {
