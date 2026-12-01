@@ -134,7 +134,7 @@ MonoBehaviour:
     m_Bits: 8
   obstructionLayers:
     serializedVersion: 2
-    m_Bits: 0
+    m_Bits: 64
   drawDebugRays: 1
 --- !u!108 &6499039990479407967
 Light:

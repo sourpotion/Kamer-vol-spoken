@@ -119,6 +119,11 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
+--- !u!108 &492473433 stripped
+Light:
+  m_CorrespondingSourceObject: {fileID: 6499039990479407967, guid: 9266fe406fe14cd4ca8c0399fd1bd39e, type: 3}
+  m_PrefabInstance: {fileID: 2083814992}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &520529998
 GameObject:
   m_ObjectHideFlags: 0
@@ -183,13 +188,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerShoot
   projectilePrefab: {fileID: 2537636461565589144, guid: f88ca9631795f834aac81c08ddac9f51, type: 3}
-  firePoint: {fileID: 1875581203}
-  playerCamera: {fileID: 1046573027}
+  flashlight: {fileID: 492473433}
   fireCooldown: 0.5
-  aimDistance: 100
-  aimLayers:
-    serializedVersion: 2
-    m_Bits: 8
+  spawnOffset: 0.2
 --- !u!65 &520530002
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -335,6 +336,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 2439543285905775530, guid: 749fe57442846d447b329aa057c3402a, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1370763578}
+    - targetCorrespondingSourceObject: {fileID: 2439543285905775530, guid: 749fe57442846d447b329aa057c3402a, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1370763584}
   m_SourcePrefab: {fileID: 100100000, guid: 749fe57442846d447b329aa057c3402a, type: 3}
 --- !u!1 &1046573025
 GameObject:
@@ -372,8 +376,8 @@ Camera:
   m_GameObject: {fileID: 1046573025}
   m_Enabled: 1
   serializedVersion: 2
-  m_ClearFlags: 4
-  m_BackGroundColor: {r: 0.19215687, g: 0.3019608, b: 0.4745098, a: 0}
+  m_ClearFlags: 2
+  m_BackGroundColor: {r: 0.3679245, g: 0.3679245, b: 0.3679245, a: 0}
   m_projectionMatrixMode: 1
   m_GateFitMode: 2
   m_FOVAxisMode: 0
@@ -505,6 +509,27 @@ Rigidbody:
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
+--- !u!23 &1370763581 stripped
+MeshRenderer:
+  m_CorrespondingSourceObject: {fileID: 2891836207034559643, guid: 749fe57442846d447b329aa057c3402a, type: 3}
+  m_PrefabInstance: {fileID: 867533944}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1370763584
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1370763572}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ce644fabe66279640beea98bfee64500, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GhostHitFeedback
+  ghostRenderer: {fileID: 1370763581}
+  damageColor: {r: 1, g: 1, b: 1, a: 1}
+  blockedColor: {r: 0, g: 1, b: 1, a: 1}
+  flashDuration: 0.15
 --- !u!1 &1626832994
 GameObject:
   m_ObjectHideFlags: 0
@@ -632,37 +657,6 @@ MonoBehaviour:
   m_ShadowLayerMask: 1
   m_RenderingLayers: 1
   m_ShadowRenderingLayers: 1
---- !u!1 &1875581202
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1875581203}
-  m_Layer: 0
-  m_Name: FirePoint
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &1875581203
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1875581202}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.761, y: 0.766, z: 1.973}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!4 &1883428135 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 4317277011388331264, guid: 9266fe406fe14cd4ca8c0399fd1bd39e, type: 3}
@@ -682,7 +676,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4317277011388331264, guid: 9266fe406fe14cd4ca8c0399fd1bd39e, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -0.422
+      value: -0.343
       objectReference: {fileID: 0}
     - target: {fileID: 4317277011388331264, guid: 9266fe406fe14cd4ca8c0399fd1bd39e, type: 3}
       propertyPath: m_LocalPosition.y
@@ -720,6 +714,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 7771193763478079733, guid: 9266fe406fe14cd4ca8c0399fd1bd39e, type: 3}
+      propertyPath: obstructionLayers.m_Bits
+      value: 64
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -731,5 +729,4 @@ SceneRoots:
   m_Roots:
   - {fileID: 1626832996}
   - {fileID: 520530000}
-  - {fileID: 1875581203}
   - {fileID: 867533944}
