@@ -4,7 +4,6 @@ public class GhostWandering : MonoBehaviour
 {
     [Header("Waypoints")]
     public Transform[] waypoints;
-
     public bool randomWaypoints = true;
 
     [Header("Wandering Movement")]
@@ -24,9 +23,10 @@ public class GhostWandering : MonoBehaviour
     public bool requireLineOfSight = true;
     public LayerMask obstructionLayers;
 
-    [Header("Detection References")]
+    [Header("References")]
     public Transform detectionOrigin;
     public Transform playerDetectionTarget;
+    public GhostTerritory territory;
 
     [Header("Debug")]
     public bool debugLogs = true;
@@ -35,30 +35,46 @@ public class GhostWandering : MonoBehaviour
     [SerializeField] private int currentWaypoint = -1;
     [SerializeField] private float waitTimer;
     [SerializeField] private float lostPlayerTimer;
-
-    private bool waiting;
+    [SerializeField] private bool waiting;
 
     public bool PlayerDetected => playerDetected;
+
+    // ========================================
+    // INITIALIZATION
+    // ========================================
 
     void Awake()
     {
         if (detectionOrigin == null)
             detectionOrigin = transform;
 
-        playerDetected = false;
-        lostPlayerTimer = 0f;
+        if (territory == null)
+            territory = GetComponent<GhostTerritory>();
+
+        ResetDetection();
+
         currentWaypoint = -1;
         waiting = false;
+        waitTimer = 0f;
     }
 
+    // ========================================
     // PLAYER DETECTION
+    // ========================================
 
     public bool UpdateDetection(Transform player)
     {
         if (player == null)
         {
-            playerDetected = false;
-            lostPlayerTimer = 0f;
+            ResetDetection();
+            return false;
+        }
+
+        // Territory takes priority over detection.
+        if (territory != null &&
+            !territory.ContainsPosition(player.position))
+        {
+            ResetDetection();
             return false;
         }
 
@@ -66,8 +82,12 @@ public class GhostWandering : MonoBehaviour
             ? playerDetectionTarget
             : player;
 
+        Transform origin = detectionOrigin != null
+            ? detectionOrigin
+            : transform;
+
         Vector3 direction =
-            target.position - detectionOrigin.position;
+            target.position - origin.position;
 
         float distance = direction.magnitude;
 
@@ -82,7 +102,7 @@ public class GhostWandering : MonoBehaviour
             distance > 0.001f)
         {
             canSeePlayer = !Physics.Raycast(
-                detectionOrigin.position,
+                origin.position,
                 direction.normalized,
                 distance,
                 obstructionLayers,
@@ -100,7 +120,7 @@ public class GhostWandering : MonoBehaviour
 
                 if (debugLogs)
                     Debug.Log(
-                        "[Ghost] Player detected!",
+                        "[GhostWandering] Player detected.",
                         this
                     );
             }
@@ -111,21 +131,74 @@ public class GhostWandering : MonoBehaviour
 
             if (lostPlayerTimer >= losePlayerDelay)
             {
-                playerDetected = false;
-                lostPlayerTimer = 0f;
-
-                if (debugLogs)
-                    Debug.Log(
-                        "[Ghost] Player lost.",
-                        this
-                    );
+                ResetDetection();
             }
         }
 
         return playerDetected;
     }
 
+    public void ResetDetection()
+    {
+        if (playerDetected && debugLogs)
+        {
+            Debug.Log(
+                "[GhostWandering] Player lost.",
+                this
+            );
+        }
+
+        playerDetected = false;
+        lostPlayerTimer = 0f;
+    }
+
+    // ========================================
+    // WAYPOINT VALIDATION
+    // ========================================
+
+    bool IsValidWaypoint(int index)
+    {
+        if (waypoints == null ||
+            index < 0 ||
+            index >= waypoints.Length ||
+            waypoints[index] == null)
+        {
+            return false;
+        }
+
+        if (territory != null &&
+            !territory.ContainsPosition(
+                waypoints[index].position))
+        {
+            return false;
+        }
+
+        return true;
+    }
+
+    bool IsReachableWaypoint(int index)
+    {
+        if (!IsValidWaypoint(index))
+            return false;
+
+        if (territory == null)
+            return true;
+
+        Vector3 target = waypoints[index].position;
+
+        Vector3 reachablePosition =
+            territory.ConstrainMovement(
+                transform.position,
+                target
+            );
+
+        return (reachablePosition - target)
+            .sqrMagnitude <= 0.0001f;
+    }
+
+    // ========================================
     // START WANDERING
+    // ========================================
 
     public void BeginWandering()
     {
@@ -146,13 +219,13 @@ public class GhostWandering : MonoBehaviour
 
         for (int i = 0; i < waypoints.Length; i++)
         {
-            if (waypoints[i] == null)
+            if (!IsReachableWaypoint(i))
                 continue;
 
-            float distance = Vector3.Distance(
-                transform.position,
+            float distance = (
+                transform.position -
                 waypoints[i].position
-            );
+            ).sqrMagnitude;
 
             if (distance < closestDistance)
             {
@@ -162,19 +235,25 @@ public class GhostWandering : MonoBehaviour
         }
     }
 
+    // ========================================
     // WANDERING MOVEMENT
+    // ========================================
 
-    public void Wander(float speedMultiplier = 1f)
+    public void Wander(
+        float speedMultiplier = 1f,
+        float elapsedTime = -1f)
     {
+        float dt = elapsedTime >= 0f
+            ? elapsedTime
+            : Time.deltaTime;
+
         if (waypoints == null ||
             waypoints.Length == 0)
         {
             return;
         }
 
-        if (currentWaypoint < 0 ||
-            currentWaypoint >= waypoints.Length ||
-            waypoints[currentWaypoint] == null)
+        if (!IsValidWaypoint(currentWaypoint))
         {
             FindClosestWaypoint();
 
@@ -184,7 +263,7 @@ public class GhostWandering : MonoBehaviour
 
         if (waiting)
         {
-            waitTimer -= Time.deltaTime;
+            waitTimer -= dt;
 
             if (waitTimer <= 0f)
             {
@@ -204,6 +283,7 @@ public class GhostWandering : MonoBehaviour
         Vector3 lookDirection = direction;
         lookDirection.y = 0f;
 
+        // Rotate towards the waypoint.
         if (lookDirection.sqrMagnitude > 0.001f)
         {
             Quaternion targetRotation =
@@ -212,37 +292,82 @@ public class GhostWandering : MonoBehaviour
             transform.rotation = Quaternion.Slerp(
                 transform.rotation,
                 targetRotation,
-                rotationSpeed * Time.deltaTime
+                rotationSpeed * dt
             );
         }
 
-        transform.position = Vector3.MoveTowards(
+        Vector3 previousPosition =
+            transform.position;
+
+        Vector3 desiredPosition =
+            Vector3.MoveTowards(
+                previousPosition,
+                targetPosition,
+                Mathf.Max(0f, wanderSpeed) *
+                Mathf.Max(0f, speedMultiplier) *
+                dt
+            );
+
+        // Prevent movement outside allowed rooms.
+        if (territory != null)
+        {
+            desiredPosition =
+                territory.ConstrainMovement(
+                    previousPosition,
+                    desiredPosition
+                );
+        }
+
+        transform.position = desiredPosition;
+
+        float remainingDistance = Vector3.Distance(
             transform.position,
-            targetPosition,
-            wanderSpeed
-            * speedMultiplier
-            * Time.deltaTime
+            targetPosition
         );
 
-        if (Vector3.Distance(
-            transform.position,
-            targetPosition) <= arrivalDistance)
+        if (remainingDistance <= arrivalDistance)
         {
-            waiting = true;
-
-            waitTimer = Random.Range(
-                minWaitTime,
-                Mathf.Max(minWaitTime, maxWaitTime)
-            );
+            StartWaiting();
+        }
+        else if (
+            speedMultiplier > 0f &&
+            wanderSpeed > 0f &&
+            dt > 0f &&
+            (desiredPosition - previousPosition)
+                .sqrMagnitude < 0.00000001f)
+        {
+            // A boundary may be blocking the waypoint.
+            // Select another rather than pushing forever.
+            ChooseNextWaypoint();
+            StartWaiting();
         }
     }
 
+    void StartWaiting()
+    {
+        waiting = true;
+
+        waitTimer = Random.Range(
+            Mathf.Max(0f, minWaitTime),
+            Mathf.Max(
+                0f,
+                minWaitTime,
+                maxWaitTime
+            )
+        );
+    }
+
+    // ========================================
     // WAYPOINT SELECTION
+    // ========================================
 
     void ChooseNextWaypoint()
     {
-        if (waypoints.Length <= 1)
+        if (waypoints == null ||
+            waypoints.Length == 0)
+        {
             return;
+        }
 
         if (randomWaypoints)
         {
@@ -252,7 +377,7 @@ public class GhostWandering : MonoBehaviour
             for (int i = 0; i < waypoints.Length; i++)
             {
                 if (i == currentWaypoint ||
-                    waypoints[i] == null)
+                    !IsReachableWaypoint(i))
                 {
                     continue;
                 }
@@ -268,22 +393,28 @@ public class GhostWandering : MonoBehaviour
         }
         else
         {
-            for (int i = 1; i < waypoints.Length; i++)
+            int start = Mathf.Max(
+                0,
+                currentWaypoint
+            );
+
+            for (int i = 1; i <= waypoints.Length; i++)
             {
                 int next =
-                    (currentWaypoint + i)
-                    % waypoints.Length;
+                    (start + i) % waypoints.Length;
 
-                if (waypoints[next] != null)
-                {
-                    currentWaypoint = next;
-                    break;
-                }
+                if (!IsReachableWaypoint(next))
+                    continue;
+
+                currentWaypoint = next;
+                break;
             }
         }
     }
 
+    // ========================================
     // DEBUG GIZMOS
+    // ========================================
 
     void OnDrawGizmosSelected()
     {
@@ -292,26 +423,30 @@ public class GhostWandering : MonoBehaviour
             : transform.position;
 
         Gizmos.color = Color.green;
+
         Gizmos.DrawWireSphere(
             origin,
             detectionRadius
         );
 
         Gizmos.color = Color.red;
+
         Gizmos.DrawWireSphere(
             origin,
-            loseRadius
+            Mathf.Max(detectionRadius, loseRadius)
         );
 
         if (waypoints == null)
             return;
 
-        Gizmos.color = Color.cyan;
-
         for (int i = 0; i < waypoints.Length; i++)
         {
             if (waypoints[i] == null)
                 continue;
+
+            Gizmos.color = IsValidWaypoint(i)
+                ? Color.cyan
+                : Color.red;
 
             Gizmos.DrawWireSphere(
                 waypoints[i].position,
@@ -329,9 +464,7 @@ public class GhostWandering : MonoBehaviour
         }
 
         if (Application.isPlaying &&
-            currentWaypoint >= 0 &&
-            currentWaypoint < waypoints.Length &&
-            waypoints[currentWaypoint] != null)
+            IsValidWaypoint(currentWaypoint))
         {
             Gizmos.color = Color.yellow;
 

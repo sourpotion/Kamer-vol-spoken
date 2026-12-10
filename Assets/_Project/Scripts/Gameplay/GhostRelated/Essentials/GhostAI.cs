@@ -10,7 +10,8 @@ public class GhostAI : MonoBehaviour
         Attacking,
         Retreating,
         Cooldown,
-        Knockback
+        Knockback,
+        Wandering
     }
 
     [Header("Current State")]
@@ -20,6 +21,8 @@ public class GhostAI : MonoBehaviour
     public Transform player;
     public PlayerHealth playerHealth;
     public Renderer ghostRenderer;
+    public GhostWandering wandering;
+    public GhostTerritory territory;
 
     [Header("Materials")]
     public Material passiveMaterial;
@@ -102,13 +105,16 @@ public class GhostAI : MonoBehaviour
     [Header("Cooldown")]
     public float cooldownDuration = 3f;
 
-    [Header("Modifier Debug")]
-    [SerializeField] private MonoBehaviour activeModifier;
+    [Header("Territory Debug")]
+    [SerializeField] private bool simplifiedAI;
+    [SerializeField] private bool playerDetected;
 
     [Header("Debug Settings")]
     public bool debugLogs = true;
 
+    // ========================================
     // PRIVATE VARIABLES
+    // ========================================
 
     private float orbitAngle;
     private float orbitDirection = 1f;
@@ -130,7 +136,12 @@ public class GhostAI : MonoBehaviour
 
     private float lastLightHitTime = -Mathf.Infinity;
 
+    // Managed automatically at runtime.
+    private MonoBehaviour activeModifier;
+
+    // ========================================
     // PUBLIC PROPERTIES
+    // ========================================
 
     public bool IsDead => isDead;
 
@@ -138,7 +149,22 @@ public class GhostAI : MonoBehaviour
 
     public bool IsExposedToLight => isExposedToLight;
 
-    public bool HasActiveModifier => activeModifier != null;
+    public bool HasActiveModifier =>
+        activeModifier != null;
+
+    public MonoBehaviour ActiveModifier =>
+        activeModifier;
+
+    public bool IsSimplified => simplifiedAI;
+
+    public bool PlayerDetected => playerDetected;
+
+    public bool PlayerWithinTerritory =>
+        player != null &&
+        (
+            territory == null ||
+            territory.ContainsPosition(player.position)
+        );
 
     private float MovementMultiplier =>
         isExposedToLight && !isInvulnerable
@@ -152,13 +178,18 @@ public class GhostAI : MonoBehaviour
     void Awake()
     {
         maxHealth = Mathf.Max(1f, maxHealth);
+
         currentHealth = maxHealth;
 
         isDead = false;
         isInvulnerable = false;
         isExposedToLight = false;
 
+        simplifiedAI = false;
+        playerDetected = false;
+
         invulnerabilityTimer = 0f;
+
         lastLightHitTime = -Mathf.Infinity;
 
         activeModifier = null;
@@ -177,21 +208,28 @@ public class GhostAI : MonoBehaviour
             ghostRenderer =
                 GetComponentInChildren<Renderer>();
         }
+
+        if (wandering == null)
+        {
+            wandering =
+                GetComponent<GhostWandering>();
+        }
+
+        if (territory == null)
+        {
+            territory =
+                GetComponent<GhostTerritory>();
+        }
+
+        if (wandering != null)
+        {
+            wandering.territory = territory;
+        }
     }
 
     void Start()
     {
-        if (player == null)
-        {
-            Debug.LogWarning(
-                "Ghost AI has no player assigned.",
-                this
-            );
-
-            return;
-        }
-
-        if (playerHealth == null)
+        if (player != null && playerHealth == null)
         {
             playerHealth =
                 player.GetComponentInParent<PlayerHealth>();
@@ -203,10 +241,18 @@ public class GhostAI : MonoBehaviour
             }
         }
 
-        if (playerHealth == null)
+        if (player == null && debugLogs)
         {
             Debug.LogWarning(
-                "Ghost AI could not find PlayerHealth.",
+                "[GhostAI] No player assigned.",
+                this
+            );
+        }
+
+        if (playerHealth == null && debugLogs)
+        {
+            Debug.LogWarning(
+                "[GhostAI] PlayerHealth not found.",
                 this
             );
         }
@@ -221,7 +267,20 @@ public class GhostAI : MonoBehaviour
         currentOrbitDistance = orbitDistance;
         targetOrbitDistance = orbitDistance;
 
-        ChangeState(GhostState.Passive);
+        if (territory != null)
+        {
+            simplifiedAI =
+                !territory.UpdateTerritory(player);
+        }
+
+        if (wandering != null || simplifiedAI)
+        {
+            ChangeState(GhostState.Wandering);
+        }
+        else
+        {
+            ChangeState(GhostState.Passive);
+        }
     }
 
     // ========================================
@@ -230,20 +289,113 @@ public class GhostAI : MonoBehaviour
 
     void Update()
     {
-        if (isDead) return;
+        if (isDead)
+            return;
 
+        // Health timers must continue in both modes.
         UpdateFlashlightStatus();
 
-        if (player == null) return;
+        bool fullAI = territory == null ||
+            territory.UpdateTerritory(player);
 
-        // Allow a variant to temporarily control
-        // the ghost's behaviour.
+        bool wasSimplified = simplifiedAI;
+
+        simplifiedAI = !fullAI;
+
+        // ====================================
+        // SIMPLIFIED AI
+        // ====================================
+
+        if (simplifiedAI)
+        {
+            playerDetected = false;
+
+            if (!wasSimplified)
+            {
+                activeModifier = null;
+
+                if (wandering != null)
+                    wandering.ResetDetection();
+
+                // Preserve active damage reactions.
+                if (currentState != GhostState.Retreating &&
+                    currentState != GhostState.Knockback)
+                {
+                    ChangeState(GhostState.Wandering);
+                }
+            }
+
+            if (currentState == GhostState.Retreating)
+            {
+                RetreatBehaviour();
+                return;
+            }
+
+            if (currentState == GhostState.Knockback)
+            {
+                KnockbackBehaviour();
+                return;
+            }
+
+            SimplifiedBehaviour();
+            return;
+        }
+
+        // ====================================
+        // FULL AI
+        // ====================================
+
+        playerDetected = wandering != null
+            ? wandering.UpdateDetection(player)
+            : player != null;
+
+        // Damage reactions take priority.
+        if (currentState == GhostState.Retreating)
+        {
+            RetreatBehaviour();
+            return;
+        }
+
+        if (currentState == GhostState.Knockback)
+        {
+            KnockbackBehaviour();
+            return;
+        }
+
+        // Player not detected.
+        if (!playerDetected)
+        {
+            if (currentState != GhostState.Wandering)
+            {
+                ChangeState(GhostState.Wandering);
+            }
+
+            WanderingBehaviour();
+            return;
+        }
+
+        if (player == null)
+            return;
+
+        // Player has been detected again.
+        if (currentState == GhostState.Wandering)
+        {
+            baseHeight = transform.position.y;
+
+            ChangeState(
+                aggravation >= maxAggravation * 0.5f
+                ? GhostState.Aggravated
+                : GhostState.Passive
+            );
+        }
+
+        // ====================================
+        // VARIANT MODIFIERS
+        // ====================================
 
         if (activeModifier != null)
         {
-            if (currentState == GhostState.Aggravated &&
-                !isInvulnerable &&
-                activeModifier.isActiveAndEnabled)
+            if (IsModifierActive(activeModifier))
             {
                 FacePlayer();
                 return;
@@ -252,7 +404,9 @@ public class GhostAI : MonoBehaviour
             EndModifier(activeModifier);
         }
 
-        // General AI state machine.
+        // ====================================
+        // NORMAL STATE MACHINE
+        // ====================================
 
         switch (currentState)
         {
@@ -272,17 +426,60 @@ public class GhostAI : MonoBehaviour
                 AttackBehaviour();
                 break;
 
-            case GhostState.Retreating:
-                RetreatBehaviour();
-                break;
-
             case GhostState.Cooldown:
                 CooldownBehaviour();
                 break;
+        }
+    }
 
-            case GhostState.Knockback:
-                KnockbackBehaviour();
-                break;
+    // ========================================
+    // SIMPLIFIED AI
+    // ========================================
+
+    void SimplifiedBehaviour()
+    {
+        if (currentState != GhostState.Wandering)
+        {
+            ChangeState(GhostState.Wandering);
+        }
+
+        aggravation = Mathf.MoveTowards(
+            aggravation,
+            0f,
+            Mathf.Max(0f, calmRate) * Time.deltaTime
+        );
+
+        if (territory == null || wandering == null)
+            return;
+
+        if (!territory.ShouldUpdateSimplified(
+            out float elapsedTime))
+        {
+            return;
+        }
+
+        wandering.Wander(
+            MovementMultiplier *
+            territory.simplifiedWanderSpeed,
+            elapsedTime
+        );
+    }
+
+    // ========================================
+    // WANDERING
+    // ========================================
+
+    void WanderingBehaviour()
+    {
+        aggravation = Mathf.MoveTowards(
+            aggravation,
+            0f,
+            Mathf.Max(0f, calmRate) * Time.deltaTime
+        );
+
+        if (wandering != null)
+        {
+            wandering.Wander(MovementMultiplier);
         }
     }
 
@@ -290,11 +487,19 @@ public class GhostAI : MonoBehaviour
     // MODIFIER SYSTEM
     // ========================================
 
-    public bool TryStartModifier(MonoBehaviour modifier)
+    public bool TryStartModifier(
+        MonoBehaviour modifier)
     {
         if (modifier == null ||
+            modifier == this ||
+            modifier == wandering ||
+            modifier == territory ||
+            modifier.gameObject != gameObject ||
             !modifier.isActiveAndEnabled ||
             player == null ||
+            !PlayerWithinTerritory ||
+            simplifiedAI ||
+            !playerDetected ||
             isDead ||
             isInvulnerable ||
             activeModifier != null ||
@@ -317,12 +522,16 @@ public class GhostAI : MonoBehaviour
         return true;
     }
 
-    public bool IsModifierActive(MonoBehaviour modifier)
+    public bool IsModifierActive(
+        MonoBehaviour modifier)
     {
         return modifier != null &&
                modifier.isActiveAndEnabled &&
                activeModifier == modifier &&
                player != null &&
+               PlayerWithinTerritory &&
+               playerDetected &&
+               !simplifiedAI &&
                !isDead &&
                !isInvulnerable &&
                currentState == GhostState.Aggravated;
@@ -340,7 +549,8 @@ public class GhostAI : MonoBehaviour
 
         if (!isDead &&
             currentState == GhostState.Aggravated &&
-            player != null)
+            PlayerWithinTerritory &&
+            !simplifiedAI)
         {
             UpdateOrbitAngle();
             ChooseRandomBehaviour();
@@ -363,9 +573,6 @@ public class GhostAI : MonoBehaviour
 
     void ChangeState(GhostState newState)
     {
-        // Normal AI transitions override modifiers.
-        // This allows retreats and other interruptions.
-
         if (newState != GhostState.Aggravated)
         {
             activeModifier = null;
@@ -375,33 +582,44 @@ public class GhostAI : MonoBehaviour
 
         switch (newState)
         {
-            case GhostState.Passive:
-                UpdateOrbitAngle();
-                ChooseRandomBehaviour();
+            case GhostState.Wandering:
+
+                activeModifier = null;
+
+                if (wandering != null)
+                    wandering.BeginWandering();
+
                 break;
 
+            case GhostState.Passive:
             case GhostState.Aggravated:
+
                 UpdateOrbitAngle();
                 ChooseRandomBehaviour();
                 break;
 
             case GhostState.Warning:
+
                 stateTimer = warningDuration;
                 break;
 
             case GhostState.Attacking:
+
                 stateTimer = chargeDuration;
                 break;
 
             case GhostState.Retreating:
+
                 stateTimer = retreatDuration;
                 break;
 
             case GhostState.Knockback:
+
                 stateTimer = knockbackDuration;
                 break;
 
             case GhostState.Cooldown:
+
                 stateTimer = cooldownDuration;
                 aggravation = 0f;
 
@@ -427,12 +645,14 @@ public class GhostAI : MonoBehaviour
 
     void UpdateMaterial()
     {
-        if (ghostRenderer == null) return;
+        if (ghostRenderer == null)
+            return;
 
         Material targetMaterial = null;
 
         switch (currentState)
         {
+            case GhostState.Wandering:
             case GhostState.Passive:
             case GhostState.Cooldown:
 
@@ -461,6 +681,24 @@ public class GhostAI : MonoBehaviour
     }
 
     // ========================================
+    // TERRITORY RESTRICTED MOVEMENT
+    // ========================================
+
+    void MoveGhost(Vector3 desiredPosition)
+    {
+        if (territory != null)
+        {
+            desiredPosition =
+                territory.ConstrainMovement(
+                    transform.position,
+                    desiredPosition
+                );
+        }
+
+        transform.position = desiredPosition;
+    }
+
+    // ========================================
     // PASSIVE STATE
     // ========================================
 
@@ -477,7 +715,8 @@ public class GhostAI : MonoBehaviour
         {
             ChangeState(GhostState.Warning);
         }
-        else if (aggravation >= maxAggravation * 0.5f)
+        else if (
+            aggravation >= maxAggravation * 0.5f)
         {
             ChangeState(GhostState.Aggravated);
         }
@@ -500,7 +739,8 @@ public class GhostAI : MonoBehaviour
         {
             ChangeState(GhostState.Warning);
         }
-        else if (aggravation < maxAggravation * 0.5f)
+        else if (
+            aggravation < maxAggravation * 0.5f)
         {
             ChangeState(GhostState.Passive);
         }
@@ -512,6 +752,12 @@ public class GhostAI : MonoBehaviour
 
     void WarningBehaviour()
     {
+        if (!PlayerWithinTerritory)
+        {
+            ChangeState(GhostState.Wandering);
+            return;
+        }
+
         FacePlayer();
 
         stateTimer -= Time.deltaTime;
@@ -528,18 +774,28 @@ public class GhostAI : MonoBehaviour
 
     void AttackBehaviour()
     {
+        if (!PlayerWithinTerritory)
+        {
+            ChangeState(GhostState.Wandering);
+            return;
+        }
+
         stateTimer -= Time.deltaTime;
 
         FacePlayer();
 
-        transform.position = Vector3.MoveTowards(
-            transform.position,
-            player.position,
-            chargeSpeed
-            * MovementMultiplier
-            * Time.deltaTime
-        );
+        Vector3 desiredPosition =
+            Vector3.MoveTowards(
+                transform.position,
+                player.position,
+                chargeSpeed *
+                MovementMultiplier *
+                Time.deltaTime
+            );
 
+        MoveGhost(desiredPosition);
+
+        // Check the actual restricted position.
         float distance = Vector3.Distance(
             transform.position,
             player.position
@@ -555,7 +811,8 @@ public class GhostAI : MonoBehaviour
                 playerHealth.TakeDamage(attackDamage);
 
                 int damageDealt =
-                    previousHealth - playerHealth.Current;
+                    previousHealth -
+                    playerHealth.Current;
 
                 if (debugLogs)
                 {
@@ -588,10 +845,12 @@ public class GhostAI : MonoBehaviour
             Mathf.Max(0f, stateTimer)
         );
 
-        transform.position +=
-            retreatDirection
-            * retreatSpeed
-            * moveTime;
+        MoveGhost(
+            transform.position +
+            retreatDirection *
+            retreatSpeed *
+            moveTime
+        );
 
         stateTimer -= Time.deltaTime;
 
@@ -602,14 +861,13 @@ public class GhostAI : MonoBehaviour
             aggravation =
                 maxAggravation * retreatAggravation;
 
-            // Invulnerability continues after retreat.
             if (isInvulnerable)
             {
                 invulnerabilityTimer =
                     invulnerabilityDuration;
             }
 
-            ChangeState(GhostState.Aggravated);
+            ResumeAfterDamageReaction();
         }
     }
 
@@ -624,10 +882,12 @@ public class GhostAI : MonoBehaviour
             Mathf.Max(0f, stateTimer)
         );
 
-        transform.position +=
-            knockbackDirection
-            * knockbackSpeed
-            * moveTime;
+        MoveGhost(
+            transform.position +
+            knockbackDirection *
+            knockbackSpeed *
+            moveTime
+        );
 
         stateTimer -= Time.deltaTime;
 
@@ -638,6 +898,20 @@ public class GhostAI : MonoBehaviour
             aggravation =
                 maxAggravation * retreatAggravation;
 
+            ResumeAfterDamageReaction();
+        }
+    }
+
+    void ResumeAfterDamageReaction()
+    {
+        if (simplifiedAI ||
+            !PlayerWithinTerritory ||
+            !playerDetected)
+        {
+            ChangeState(GhostState.Wandering);
+        }
+        else
+        {
             ChangeState(GhostState.Aggravated);
         }
     }
@@ -662,11 +936,14 @@ public class GhostAI : MonoBehaviour
     }
 
     // ========================================
-    // AGGRAVATION SYSTEM
+    // AGGRAVATION
     // ========================================
 
     void UpdateAggravation()
     {
+        if (!PlayerWithinTerritory)
+            return;
+
         float distance = Vector3.Distance(
             transform.position,
             player.position
@@ -701,7 +978,10 @@ public class GhostAI : MonoBehaviour
 
         behaviourTimer = Random.Range(
             minBehaviourDuration,
-            maxBehaviourDuration
+            Mathf.Max(
+                minBehaviourDuration,
+                maxBehaviourDuration
+            )
         );
 
         if (aggravated)
@@ -724,7 +1004,10 @@ public class GhostAI : MonoBehaviour
 
         targetOrbitDistance = Random.Range(
             minimumDistance,
-            maxOrbitDistance
+            Mathf.Max(
+                minimumDistance,
+                maxOrbitDistance
+            )
         );
     }
 
@@ -746,12 +1029,12 @@ public class GhostAI : MonoBehaviour
             position.y = Mathf.MoveTowards(
                 position.y,
                 GetFloatHeight(),
-                speed
-                * MovementMultiplier
-                * Time.deltaTime
+                speed *
+                MovementMultiplier *
+                Time.deltaTime
             );
 
-            transform.position = position;
+            MoveGhost(position);
 
             UpdateOrbitAngle();
         }
@@ -771,18 +1054,21 @@ public class GhostAI : MonoBehaviour
         float speed,
         float angularSpeed)
     {
+        if (player == null)
+            return;
+
         orbitAngle +=
-            angularSpeed
-            * orbitDirection
-            * MovementMultiplier
-            * Time.deltaTime;
+            angularSpeed *
+            orbitDirection *
+            MovementMultiplier *
+            Time.deltaTime;
 
         currentOrbitDistance = Mathf.MoveTowards(
             currentOrbitDistance,
             targetOrbitDistance,
-            distanceChangeSpeed
-            * MovementMultiplier
-            * Time.deltaTime
+            distanceChangeSpeed *
+            MovementMultiplier *
+            Time.deltaTime
         );
 
         float radians =
@@ -799,25 +1085,48 @@ public class GhostAI : MonoBehaviour
 
         targetPosition.y = GetFloatHeight();
 
-        transform.position = Vector3.MoveTowards(
-            transform.position,
-            targetPosition,
-            speed
-            * MovementMultiplier
-            * Time.deltaTime
-        );
+        Vector3 previousPosition =
+            transform.position;
+
+        Vector3 desiredPosition =
+            Vector3.MoveTowards(
+                previousPosition,
+                targetPosition,
+                speed *
+                MovementMultiplier *
+                Time.deltaTime
+            );
+
+        MoveGhost(desiredPosition);
+
+        // If a room boundary blocks movement,
+        // try another orbit direction.
+        if ((transform.position - desiredPosition)
+            .sqrMagnitude > 0.000001f)
+        {
+            orbitDirection *= -1f;
+
+            UpdateOrbitAngle();
+
+            targetOrbitDistance = Mathf.Max(
+                0.5f,
+                targetOrbitDistance * 0.8f
+            );
+        }
     }
 
     float GetFloatHeight()
     {
         return baseHeight + Mathf.Sin(
-            Time.time * floatFrequency + floatOffset
+            Time.time * floatFrequency +
+            floatOffset
         ) * floatAmplitude;
     }
 
     void UpdateOrbitAngle()
     {
-        if (player == null) return;
+        if (player == null)
+            return;
 
         Vector3 offset =
             transform.position - player.position;
@@ -830,7 +1139,12 @@ public class GhostAI : MonoBehaviour
 
     void FacePlayer()
     {
-        if (player == null) return;
+        if (player == null ||
+            simplifiedAI ||
+            !PlayerWithinTerritory)
+        {
+            return;
+        }
 
         Vector3 direction =
             player.position - transform.position;
@@ -912,20 +1226,42 @@ public class GhostAI : MonoBehaviour
             isInvulnerable ||
             damage <= 0f)
         {
+            if (debugLogs &&
+                isInvulnerable &&
+                !isDead)
+            {
+                Debug.Log(
+                    "[GhostAI] Projectile blocked by I-frames.",
+                    this
+                );
+            }
+
             return;
         }
 
         bool wasAttacking =
             currentState == GhostState.Attacking;
 
+        float previousHealth = currentHealth;
+
         TakeDamage(damage);
 
-        // Death and threshold retreats take priority.
+        if (debugLogs)
+        {
+            Debug.Log(
+                "[GhostAI] Projectile hit!" +
+                " Damage: " +
+                (previousHealth - currentHealth) +
+                " | Remaining HP: " + currentHealth,
+                this
+            );
+        }
+
+        // Death and threshold retreats
+        // take priority over knockback.
         if (isDead || isInvulnerable)
             return;
 
-        // Normal projectile knockback only
-        // interrupts melee charges.
         if (wasAttacking)
         {
             ApplyKnockback(hitDirection);
@@ -950,7 +1286,7 @@ public class GhostAI : MonoBehaviour
             currentHealth - damage
         );
 
-        // Prevent damage from skipping health phases.
+        // Prevent skipping health phases.
         if (nextHealthThreshold > 0.001f &&
             newHealth <= nextHealthThreshold)
         {
@@ -963,7 +1299,6 @@ public class GhostAI : MonoBehaviour
             );
 
             TriggerDamageRetreat();
-
             return;
         }
 
@@ -989,8 +1324,8 @@ public class GhostAI : MonoBehaviour
         isExposedToLight = false;
         lastLightHitTime = -Mathf.Infinity;
 
-        // Repel changes the state and interrupts
-        // any currently active variant ability.
+        activeModifier = null;
+
         Repel();
 
         if (debugLogs)
@@ -1039,10 +1374,11 @@ public class GhostAI : MonoBehaviour
 
     public void Repel()
     {
-        if (isDead) return;
-
-        if (currentState == GhostState.Retreating)
+        if (isDead ||
+            currentState == GhostState.Retreating)
+        {
             return;
+        }
 
         retreatDirection = player != null
             ? transform.position - player.position
@@ -1081,7 +1417,8 @@ public class GhostAI : MonoBehaviour
 
     void Die()
     {
-        if (isDead) return;
+        if (isDead)
+            return;
 
         isDead = true;
         currentHealth = 0f;
@@ -1121,6 +1458,15 @@ public class GhostAI : MonoBehaviour
         );
     }
 
+    [ContextMenu("Test Repel")]
+    void TestRepel()
+    {
+        if (!Application.isPlaying)
+            return;
+
+        Repel();
+    }
+
     void OnDrawGizmosSelected()
     {
         Gizmos.color = Color.yellow;
@@ -1154,7 +1500,8 @@ public class GhostAI : MonoBehaviour
             );
         }
 
-        if (Application.isPlaying && isInvulnerable)
+        if (Application.isPlaying &&
+            isInvulnerable)
         {
             Gizmos.color = Color.magenta;
 
