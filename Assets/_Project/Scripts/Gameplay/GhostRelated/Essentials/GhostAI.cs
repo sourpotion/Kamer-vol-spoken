@@ -446,23 +446,15 @@ public class GhostAI : MonoBehaviour
         aggravation = Mathf.MoveTowards(
             aggravation,
             0f,
-            Mathf.Max(0f, calmRate) * Time.deltaTime
+            calmRate * Time.deltaTime
         );
 
-        if (territory == null || wandering == null)
-            return;
-
-        if (!territory.ShouldUpdateSimplified(
-            out float elapsedTime))
+        if (wandering != null)
         {
-            return;
+            wandering.Wander(
+                MovementMultiplier * 0.5f
+            );
         }
-
-        wandering.Wander(
-            MovementMultiplier *
-            territory.simplifiedWanderSpeed,
-            elapsedTime
-        );
     }
 
     // ========================================
