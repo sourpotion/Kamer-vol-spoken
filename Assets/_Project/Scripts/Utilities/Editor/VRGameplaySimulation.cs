@@ -36,8 +36,11 @@ public static class VRGameplaySimulation
         actions.devices = new InputDevice[] { headset, left, right };
         var originalWalk = s.move.enabled;
         var originalStrength = s.strength.value;
+        // Simulated device poses are local to Camera Offset. It already supplies
+        // eye height when running without a floor-tracking XR display.
+        var offset = rig.CameraFloorOffsetObject.transform.localPosition;
         var leftState = new XRSimulatedControllerState {isTracked=true, trackingState=3,
-            deviceRotation=Quaternion.identity, devicePosition=new Vector3(-.2f,1.15f,.3f)};
+            deviceRotation=Quaternion.identity, devicePosition=new Vector3(-.2f,1.15f,.3f) - offset};
         var rightState = leftState;
         rightState.devicePosition.x = .2f;
         // Aim at open floor behind the tool plinth.
@@ -46,9 +49,10 @@ public static class VRGameplaySimulation
         {
             InputSystem.QueueStateEvent(left,leftState);
             InputSystem.QueueStateEvent(right,rightState);
+            var eyePosition = Vector3.up * 1.65f - offset;
             var pose = new XRSimulatedHMDState {isTracked=true, trackingState=3,
                 deviceRotation=Quaternion.identity, centerEyeRotation=Quaternion.identity,
-                devicePosition=Vector3.up*1.65f, centerEyePosition=Vector3.up*1.65f};
+                devicePosition=eyePosition, centerEyePosition=eyePosition};
             InputSystem.QueueStateEvent(headset,pose);
             InputSystem.Update();
             yield return new WaitForSecondsRealtime(.3f);
