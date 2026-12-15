@@ -17,7 +17,7 @@ public class GhostAI : MonoBehaviour
     [Header("Current State")]
     public GhostState currentState = GhostState.Passive;
 
-    [Header("References")]
+    [Header("Shared References")]
     public Transform player;
     public PlayerHealth playerHealth;
     public Renderer ghostRenderer;
@@ -109,6 +109,11 @@ public class GhostAI : MonoBehaviour
     [SerializeField] private bool simplifiedAI;
     [SerializeField] private bool playerDetected;
 
+    [Header("Variant Debug")]
+    [SerializeField] private ChaserAI chaser;
+    [SerializeField] private bool usingChaserAI;
+    [SerializeField] private MonoBehaviour activeModifier;
+
     [Header("Debug Settings")]
     public bool debugLogs = true;
 
@@ -136,18 +141,36 @@ public class GhostAI : MonoBehaviour
 
     private float lastLightHitTime = -Mathf.Infinity;
 
-    // Managed automatically at runtime.
-    private MonoBehaviour activeModifier;
-
     // ========================================
     // PUBLIC PROPERTIES
     // ========================================
 
-    public bool IsDead => isDead;
+    public bool IsChaser => usingChaserAI;
 
-    public bool IsInvulnerable => isInvulnerable;
+    public bool IsDead =>
+        usingChaserAI && chaser != null
+        ? chaser.IsDead
+        : isDead;
 
-    public bool IsExposedToLight => isExposedToLight;
+    public bool IsInvulnerable =>
+        usingChaserAI && chaser != null
+        ? chaser.IsInvulnerable
+        : isInvulnerable;
+
+    public bool IsExposedToLight =>
+        usingChaserAI
+        ? Time.time - lastLightHitTime <= 0.1f
+        : isExposedToLight;
+
+    public float CurrentHealth =>
+        usingChaserAI && chaser != null
+        ? chaser.currentHealth
+        : currentHealth;
+
+    public float MaximumHealth =>
+        usingChaserAI && chaser != null
+        ? chaser.maxHealth
+        : maxHealth;
 
     public bool HasActiveModifier =>
         activeModifier != null;
@@ -177,8 +200,12 @@ public class GhostAI : MonoBehaviour
 
     void Awake()
     {
-        maxHealth = Mathf.Max(1f, maxHealth);
+        ResolveSharedReferences();
 
+        chaser = GetComponent<ChaserAI>();
+        usingChaserAI = chaser != null;
+
+        maxHealth = Mathf.Max(1f, maxHealth);
         currentHealth = maxHealth;
 
         isDead = false;
@@ -189,7 +216,6 @@ public class GhostAI : MonoBehaviour
         playerDetected = false;
 
         invulnerabilityTimer = 0f;
-
         lastLightHitTime = -Mathf.Infinity;
 
         activeModifier = null;
@@ -203,43 +229,28 @@ public class GhostAI : MonoBehaviour
         nextHealthThreshold =
             maxHealth * (1f - healthThreshold);
 
-        if (ghostRenderer == null)
-        {
-            ghostRenderer =
-                GetComponentInChildren<Renderer>();
-        }
-
-        if (wandering == null)
-        {
-            wandering =
-                GetComponent<GhostWandering>();
-        }
-
-        if (territory == null)
-        {
-            territory =
-                GetComponent<GhostTerritory>();
-        }
-
         if (wandering != null)
-        {
             wandering.territory = territory;
+
+        // Transfer references before Start runs.
+        if (usingChaserAI)
+        {
+            ConfigureChaser();
         }
     }
 
     void Start()
     {
-        if (player != null && playerHealth == null)
+        if (usingChaserAI)
         {
-            playerHealth =
-                player.GetComponentInParent<PlayerHealth>();
+            ConfigureChaser();
 
-            if (playerHealth == null)
-            {
-                playerHealth =
-                    player.GetComponentInChildren<PlayerHealth>();
-            }
+            // Only the Chaser handles movement.
+            enabled = false;
+            return;
         }
+
+        ResolveSharedReferences();
 
         if (player == null && debugLogs)
         {
@@ -273,14 +284,109 @@ public class GhostAI : MonoBehaviour
                 !territory.UpdateTerritory(player);
         }
 
-        if (wandering != null || simplifiedAI)
+        ChangeState(
+            wandering != null || simplifiedAI
+            ? GhostState.Wandering
+            : GhostState.Passive
+        );
+    }
+
+    // ========================================
+    // SHARED REFERENCES
+    // ========================================
+
+    void ResolveSharedReferences()
+    {
+        if (ghostRenderer == null)
         {
-            ChangeState(GhostState.Wandering);
+            ghostRenderer =
+                GetComponentInChildren<Renderer>();
         }
-        else
+
+        if (wandering == null)
         {
-            ChangeState(GhostState.Passive);
+            wandering =
+                GetComponent<GhostWandering>();
         }
+
+        if (territory == null)
+        {
+            territory =
+                GetComponent<GhostTerritory>();
+        }
+
+        if (player != null && playerHealth == null)
+        {
+            playerHealth =
+                player.GetComponentInParent<PlayerHealth>();
+
+            if (playerHealth == null)
+            {
+                playerHealth =
+                    player.GetComponentInChildren<PlayerHealth>();
+            }
+        }
+    }
+
+    // ========================================
+    // CHASER INTEGRATION
+    // ========================================
+
+    void ConfigureChaser()
+    {
+        if (chaser == null)
+            return;
+
+        // GhostAI is the primary reference source.
+
+        if (player != null)
+            chaser.player = player;
+
+        if (playerHealth != null)
+            chaser.playerHealth = playerHealth;
+
+        if (ghostRenderer != null)
+            chaser.enemyRenderer = ghostRenderer;
+
+        if (territory != null)
+            chaser.territory = territory;
+
+        // Reuse standard materials unless the
+        // Chaser has its own materials assigned.
+
+        if (chaser.passiveMaterial == null)
+            chaser.passiveMaterial = passiveMaterial;
+
+        if (chaser.enragedMaterial == null)
+            chaser.enragedMaterial = aggravatedMaterial;
+
+        if (chaser.attackingMaterial == null)
+            chaser.attackingMaterial = attackingMaterial;
+
+        // Reuse waypoints if the Chaser has none.
+        if (wandering != null &&
+            (chaser.waypoints == null ||
+             chaser.waypoints.Length == 0))
+        {
+            chaser.waypoints = wandering.waypoints;
+        }
+
+        if (wandering != null)
+            wandering.enabled = false;
+
+        if (debugLogs)
+        {
+            Debug.Log(
+                "[GhostAI] Chaser controller configured.",
+                this
+            );
+        }
+    }
+
+    void SyncChaserHealth()
+    {
+        if (chaser != null)
+            currentHealth = chaser.currentHealth;
     }
 
     // ========================================
@@ -289,10 +395,9 @@ public class GhostAI : MonoBehaviour
 
     void Update()
     {
-        if (isDead)
+        if (usingChaserAI || isDead)
             return;
 
-        // Health timers must continue in both modes.
         UpdateFlashlightStatus();
 
         bool fullAI = territory == null ||
@@ -317,7 +422,6 @@ public class GhostAI : MonoBehaviour
                 if (wandering != null)
                     wandering.ResetDetection();
 
-                // Preserve active damage reactions.
                 if (currentState != GhostState.Retreating &&
                     currentState != GhostState.Knockback)
                 {
@@ -349,7 +453,6 @@ public class GhostAI : MonoBehaviour
             ? wandering.UpdateDetection(player)
             : player != null;
 
-        // Damage reactions take priority.
         if (currentState == GhostState.Retreating)
         {
             RetreatBehaviour();
@@ -362,13 +465,10 @@ public class GhostAI : MonoBehaviour
             return;
         }
 
-        // Player not detected.
         if (!playerDetected)
         {
             if (currentState != GhostState.Wandering)
-            {
                 ChangeState(GhostState.Wandering);
-            }
 
             WanderingBehaviour();
             return;
@@ -377,7 +477,6 @@ public class GhostAI : MonoBehaviour
         if (player == null)
             return;
 
-        // Player has been detected again.
         if (currentState == GhostState.Wandering)
         {
             baseHeight = transform.position.y;
@@ -403,10 +502,6 @@ public class GhostAI : MonoBehaviour
 
             EndModifier(activeModifier);
         }
-
-        // ====================================
-        // NORMAL STATE MACHINE
-        // ====================================
 
         switch (currentState)
         {
@@ -439,27 +534,29 @@ public class GhostAI : MonoBehaviour
     void SimplifiedBehaviour()
     {
         if (currentState != GhostState.Wandering)
-        {
             ChangeState(GhostState.Wandering);
-        }
 
         aggravation = Mathf.MoveTowards(
             aggravation,
             0f,
-            calmRate * Time.deltaTime
+            Mathf.Max(0f, calmRate) * Time.deltaTime
         );
 
-        if (wandering != null)
-        {
-            wandering.Wander(
-                MovementMultiplier * 0.5f
-            );
-        }
-    }
+        if (wandering == null)
+            return;
 
-    // ========================================
-    // WANDERING
-    // ========================================
+        // Movement remains smooth while combat
+        // and detection processing are skipped.
+
+        float speedMultiplier = territory != null
+            ? territory.simplifiedWanderSpeed
+            : 0.5f;
+
+        wandering.Wander(
+            MovementMultiplier *
+            Mathf.Max(0f, speedMultiplier)
+        );
+    }
 
     void WanderingBehaviour()
     {
@@ -470,19 +567,17 @@ public class GhostAI : MonoBehaviour
         );
 
         if (wandering != null)
-        {
             wandering.Wander(MovementMultiplier);
-        }
     }
 
     // ========================================
     // MODIFIER SYSTEM
     // ========================================
 
-    public bool TryStartModifier(
-        MonoBehaviour modifier)
+    public bool TryStartModifier(MonoBehaviour modifier)
     {
-        if (modifier == null ||
+        if (usingChaserAI ||
+            modifier == null ||
             modifier == this ||
             modifier == wandering ||
             modifier == territory ||
@@ -514,10 +609,10 @@ public class GhostAI : MonoBehaviour
         return true;
     }
 
-    public bool IsModifierActive(
-        MonoBehaviour modifier)
+    public bool IsModifierActive(MonoBehaviour modifier)
     {
-        return modifier != null &&
+        return !usingChaserAI &&
+               modifier != null &&
                modifier.isActiveAndEnabled &&
                activeModifier == modifier &&
                player != null &&
@@ -565,10 +660,11 @@ public class GhostAI : MonoBehaviour
 
     void ChangeState(GhostState newState)
     {
+        if (usingChaserAI)
+            return;
+
         if (newState != GhostState.Aggravated)
-        {
             activeModifier = null;
-        }
 
         currentState = newState;
 
@@ -637,7 +733,7 @@ public class GhostAI : MonoBehaviour
 
     void UpdateMaterial()
     {
-        if (ghostRenderer == null)
+        if (usingChaserAI || ghostRenderer == null)
             return;
 
         Material targetMaterial = null;
@@ -666,10 +762,7 @@ public class GhostAI : MonoBehaviour
         }
 
         if (targetMaterial != null)
-        {
-            ghostRenderer.sharedMaterial =
-                targetMaterial;
-        }
+            ghostRenderer.sharedMaterial = targetMaterial;
     }
 
     // ========================================
@@ -696,10 +789,7 @@ public class GhostAI : MonoBehaviour
 
     void PassiveBehaviour()
     {
-        RandomMovement(
-            passiveSpeed,
-            orbitSpeed
-        );
+        RandomMovement(passiveSpeed, orbitSpeed);
 
         UpdateAggravation();
 
@@ -707,8 +797,7 @@ public class GhostAI : MonoBehaviour
         {
             ChangeState(GhostState.Warning);
         }
-        else if (
-            aggravation >= maxAggravation * 0.5f)
+        else if (aggravation >= maxAggravation * 0.5f)
         {
             ChangeState(GhostState.Aggravated);
         }
@@ -731,8 +820,7 @@ public class GhostAI : MonoBehaviour
         {
             ChangeState(GhostState.Warning);
         }
-        else if (
-            aggravation < maxAggravation * 0.5f)
+        else if (aggravation < maxAggravation * 0.5f)
         {
             ChangeState(GhostState.Passive);
         }
@@ -755,9 +843,7 @@ public class GhostAI : MonoBehaviour
         stateTimer -= Time.deltaTime;
 
         if (stateTimer <= 0f)
-        {
             ChangeState(GhostState.Attacking);
-        }
     }
 
     // ========================================
@@ -787,7 +873,6 @@ public class GhostAI : MonoBehaviour
 
         MoveGhost(desiredPosition);
 
-        // Check the actual restricted position.
         float distance = Vector3.Distance(
             transform.position,
             player.position
@@ -802,15 +887,12 @@ public class GhostAI : MonoBehaviour
 
                 playerHealth.TakeDamage(attackDamage);
 
-                int damageDealt =
-                    previousHealth -
-                    playerHealth.Current;
-
                 if (debugLogs)
                 {
                     Debug.Log(
                         "[GhostAI] Player hit!" +
-                        " Damage: " + damageDealt +
+                        " Damage: " +
+                        (previousHealth - playerHealth.Current) +
                         " | Remaining HP: " +
                         playerHealth.Current,
                         this
@@ -916,15 +998,10 @@ public class GhostAI : MonoBehaviour
     {
         stateTimer -= Time.deltaTime;
 
-        RandomMovement(
-            passiveSpeed,
-            orbitSpeed
-        );
+        RandomMovement(passiveSpeed, orbitSpeed);
 
         if (stateTimer <= 0f)
-        {
             ChangeState(GhostState.Passive);
-        }
     }
 
     // ========================================
@@ -977,9 +1054,7 @@ public class GhostAI : MonoBehaviour
         );
 
         if (aggravated)
-        {
             behaviourTimer *= 0.5f;
-        }
 
         orbitDirection =
             Random.value < 0.5f ? -1f : 1f;
@@ -1003,16 +1078,12 @@ public class GhostAI : MonoBehaviour
         );
     }
 
-    void RandomMovement(
-        float speed,
-        float angularSpeed)
+    void RandomMovement(float speed, float angularSpeed)
     {
         behaviourTimer -= Time.deltaTime;
 
         if (behaviourTimer <= 0f)
-        {
             ChooseRandomBehaviour();
-        }
 
         if (isObserving)
         {
@@ -1027,7 +1098,6 @@ public class GhostAI : MonoBehaviour
             );
 
             MoveGhost(position);
-
             UpdateOrbitAngle();
         }
         else
@@ -1042,9 +1112,7 @@ public class GhostAI : MonoBehaviour
     // ORBIT MOVEMENT
     // ========================================
 
-    void OrbitPlayer(
-        float speed,
-        float angularSpeed)
+    void OrbitPlayer(float speed, float angularSpeed)
     {
         if (player == null)
             return;
@@ -1077,12 +1145,9 @@ public class GhostAI : MonoBehaviour
 
         targetPosition.y = GetFloatHeight();
 
-        Vector3 previousPosition =
-            transform.position;
-
         Vector3 desiredPosition =
             Vector3.MoveTowards(
-                previousPosition,
+                transform.position,
                 targetPosition,
                 speed *
                 MovementMultiplier *
@@ -1091,8 +1156,6 @@ public class GhostAI : MonoBehaviour
 
         MoveGhost(desiredPosition);
 
-        // If a room boundary blocks movement,
-        // try another orbit direction.
         if ((transform.position - desiredPosition)
             .sqrMagnitude > 0.000001f)
         {
@@ -1188,17 +1251,27 @@ public class GhostAI : MonoBehaviour
     }
 
     // ========================================
-    // FLASHLIGHT DAMAGE
+    // FLASHLIGHT DAMAGE ROUTING
     // ========================================
 
     public void ReceiveFlashlightDamage(float damage)
     {
-        if (isDead ||
-            isInvulnerable ||
-            damage <= 0f)
+        if (IsDead || damage <= 0f)
+            return;
+
+        // Forward damage to the Chaser.
+        if (usingChaserAI && chaser != null)
         {
+            lastLightHitTime = Time.time;
+
+            chaser.ReceiveFlashlightDamage(damage);
+
+            SyncChaserHealth();
             return;
         }
+
+        if (isInvulnerable)
+            return;
 
         lastLightHitTime = Time.time;
         isExposedToLight = true;
@@ -1207,20 +1280,31 @@ public class GhostAI : MonoBehaviour
     }
 
     // ========================================
-    // PROJECTILE DAMAGE
+    // PROJECTILE DAMAGE ROUTING
     // ========================================
 
     public void ReceiveProjectileDamage(
         float damage,
         Vector3 hitDirection)
     {
-        if (isDead ||
-            isInvulnerable ||
-            damage <= 0f)
+        if (IsDead || damage <= 0f)
+            return;
+
+        // Chaser takes damage without knockback.
+        if (usingChaserAI && chaser != null)
         {
-            if (debugLogs &&
-                isInvulnerable &&
-                !isDead)
+            chaser.ReceiveProjectileDamage(
+                damage,
+                hitDirection
+            );
+
+            SyncChaserHealth();
+            return;
+        }
+
+        if (isInvulnerable)
+        {
+            if (debugLogs)
             {
                 Debug.Log(
                     "[GhostAI] Projectile blocked by I-frames.",
@@ -1249,15 +1333,11 @@ public class GhostAI : MonoBehaviour
             );
         }
 
-        // Death and threshold retreats
-        // take priority over knockback.
         if (isDead || isInvulnerable)
             return;
 
         if (wasAttacking)
-        {
             ApplyKnockback(hitDirection);
-        }
     }
 
     // ========================================
@@ -1266,19 +1346,25 @@ public class GhostAI : MonoBehaviour
 
     public void TakeDamage(float damage)
     {
-        if (isDead ||
-            isInvulnerable ||
-            damage <= 0f)
+        if (IsDead || damage <= 0f)
+            return;
+
+        if (usingChaserAI && chaser != null)
         {
+            chaser.TakeDamage(damage);
+
+            SyncChaserHealth();
             return;
         }
+
+        if (isInvulnerable)
+            return;
 
         float newHealth = Mathf.Max(
             0f,
             currentHealth - damage
         );
 
-        // Prevent skipping health phases.
         if (nextHealthThreshold > 0.001f &&
             newHealth <= nextHealthThreshold)
         {
@@ -1297,9 +1383,7 @@ public class GhostAI : MonoBehaviour
         currentHealth = newHealth;
 
         if (currentHealth <= 0f)
-        {
             Die();
-        }
     }
 
     // ========================================
@@ -1308,6 +1392,9 @@ public class GhostAI : MonoBehaviour
 
     void TriggerDamageRetreat()
     {
+        if (usingChaserAI)
+            return;
+
         isInvulnerable = true;
 
         invulnerabilityTimer =
@@ -1336,8 +1423,12 @@ public class GhostAI : MonoBehaviour
 
     void ApplyKnockback(Vector3 direction)
     {
-        if (isDead || isInvulnerable)
+        if (usingChaserAI ||
+            isDead ||
+            isInvulnerable)
+        {
             return;
+        }
 
         direction.y = 0f;
 
@@ -1366,7 +1457,9 @@ public class GhostAI : MonoBehaviour
 
     public void Repel()
     {
-        if (isDead ||
+        // Chasers cannot be repelled.
+        if (usingChaserAI ||
+            isDead ||
             currentState == GhostState.Retreating)
         {
             return;
@@ -1391,16 +1484,18 @@ public class GhostAI : MonoBehaviour
 
     void OnTriggerEnter(Collider other)
     {
-        if (isDead || isInvulnerable)
+        if (usingChaserAI ||
+            isDead ||
+            isInvulnerable)
+        {
             return;
+        }
 
         if (string.IsNullOrEmpty(repelTag))
             return;
 
         if (other.gameObject.tag == repelTag)
-        {
             Repel();
-        }
     }
 
     // ========================================
@@ -1438,14 +1533,14 @@ public class GhostAI : MonoBehaviour
         if (!Application.isPlaying)
             return;
 
-        float previousHealth = currentHealth;
+        float previousHealth = CurrentHealth;
 
         TakeDamage(15f);
 
         Debug.Log(
             "[GhostAI] Test Damage: " +
             previousHealth + " -> " +
-            currentHealth,
+            CurrentHealth,
             this
         );
     }
@@ -1453,14 +1548,17 @@ public class GhostAI : MonoBehaviour
     [ContextMenu("Test Repel")]
     void TestRepel()
     {
-        if (!Application.isPlaying)
-            return;
-
-        Repel();
+        if (Application.isPlaying)
+            Repel();
     }
 
     void OnDrawGizmosSelected()
     {
+        // Avoid drawing standard ghost gizmos
+        // over the Chaser's own detection gizmos.
+        if (GetComponent<ChaserAI>() != null)
+            return;
+
         Gizmos.color = Color.yellow;
 
         Gizmos.DrawWireSphere(

@@ -14,6 +14,8 @@ GameObject:
   - component: {fileID: 6107763056552435014}
   - component: {fileID: 1757937979273660516}
   - component: {fileID: 6805925766879298890}
+  - component: {fileID: 2795759770057357052}
+  - component: {fileID: 2489991251408732896}
   m_Layer: 3
   m_Name: ChefGhost
   m_TagString: Untagged
@@ -132,6 +134,8 @@ MonoBehaviour:
   player: {fileID: 0}
   playerHealth: {fileID: 0}
   ghostRenderer: {fileID: 2891836207034559643}
+  wandering: {fileID: 0}
+  territory: {fileID: 0}
   passiveMaterial: {fileID: 2100000, guid: a2509191c44971045bae9fd6a1cff091, type: 2}
   aggravatedMaterial: {fileID: 2100000, guid: 045d0875ffc8fc74f8ff8cd79bcd014c, type: 2}
   attackingMaterial: {fileID: 2100000, guid: e39203430b41c734fbc07b381e843943, type: 2}
@@ -157,8 +161,8 @@ MonoBehaviour:
   stopChance: 0.25
   floatAmplitude: 0.3
   floatFrequency: 1.5
-  aggravationRadius: 4
   aggravation: 0
+  aggravationRadius: 4
   maxAggravation: 100
   aggravationRate: 10
   calmRate: 5
@@ -174,6 +178,9 @@ MonoBehaviour:
   knockbackSpeed: 10
   knockbackDuration: 0.3
   cooldownDuration: 3
+  simplifiedAI: 0
+  playerDetected: 0
+  debugLogs: 1
 --- !u!54 &6805925766879298890
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -201,3 +208,72 @@ Rigidbody:
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
+--- !u!114 &2795759770057357052
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2439543285905775530}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 91958093c711eb84eaaca15fa328f773, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GhostWandering
+  waypoints: []
+  randomWaypoints: 1
+  wanderSpeed: 1.5
+  rotationSpeed: 3
+  arrivalDistance: 0.3
+  minWaitTime: 1
+  maxWaitTime: 3
+  detectionRadius: 12
+  loseRadius: 18
+  losePlayerDelay: 5
+  requireLineOfSight: 1
+  obstructionLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  detectionOrigin: {fileID: 0}
+  playerDetectionTarget: {fileID: 0}
+  territory: {fileID: 0}
+  debugLogs: 1
+  playerDetected: 0
+  currentWaypoint: -1
+  waitTimer: 0
+  lostPlayerTimer: 0
+  waiting: 0
+--- !u!114 &2489991251408732896
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2439543285905775530}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b308f40c1eafc35439e6521ff7384c03, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ChefGhost
+  ghost: {fileID: 1757937979273660516}
+  knifePrefab: {fileID: 919132149155446097, guid: a4d1f53783dad104e849cecd71bcbc45, type: 3}
+  throwOrigin: {fileID: 6416738459943285123}
+  playerAimTarget: {fileID: 0}
+  minThrowInterval: 3
+  maxThrowInterval: 6
+  throwChance: 0.6
+  maximumThrowDistance: 15
+  warningDuration: 1.2
+  recoveryDuration: 0.5
+  spawnOffset: 0.6
+  obstructionLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  throwWarningMaterial: {fileID: 2100000, guid: 55fa12dc7870f1e46b6a7f8617949a86, type: 2}
+  warningEffect: {fileID: 0}
+  audioSource: {fileID: 0}
+  warningSound: {fileID: 0}
+  throwSound: {fileID: 0}
+  debugLogs: 1
+  chefState: 0
+  throwTimer: 0
