@@ -53,7 +53,7 @@ public class ChaserAI : MonoBehaviour
 
     [Header("Chasing")]
     public float chaseSpeed = 5f;
-    public float rotationSpeed = 8f;
+    [Min(0f)] public float turnSpeedDegrees = 720f;
     public float repathInterval = 0.15f;
 
     [Header("Searching")]
@@ -290,7 +290,7 @@ public class ChaserAI : MonoBehaviour
 
         movement.y = 0f;
 
-        if (movement.sqrMagnitude > 0.000001f &&
+        if (movement.sqrMagnitude > 0.00000001f &&
             currentState != ChaserState.Attacking)
         {
             RotateTowards(movement);
@@ -372,16 +372,16 @@ public class ChaserAI : MonoBehaviour
     {
         direction.y = 0f;
 
-        if (direction.sqrMagnitude < 0.001f)
+        if (direction.sqrMagnitude < 0.00000001f)
             return;
 
         Quaternion rotation =
             Quaternion.LookRotation(direction);
 
-        transform.rotation = Quaternion.Slerp(
+        transform.rotation = Quaternion.RotateTowards(
             transform.rotation,
             rotation,
-            rotationSpeed * Time.deltaTime
+            turnSpeedDegrees * Time.deltaTime
         );
     }
 
@@ -420,7 +420,7 @@ public class ChaserAI : MonoBehaviour
             case ChaserState.Chasing:
 
                 repathTimer = 0f;
-                lostSightTimer = 0f;
+                if (playerVisible) lostSightTimer = 0f;
                 break;
 
             case ChaserState.Attacking:
@@ -477,7 +477,8 @@ public class ChaserAI : MonoBehaviour
         if (!PlayerWithinTerritory)
             return false;
 
-        Transform target = playerAimTarget != null
+        Transform target = playerAimTarget != null &&
+            (playerAimTarget == player || playerAimTarget.IsChildOf(player))
             ? playerAimTarget
             : player;
 
@@ -500,7 +501,7 @@ public class ChaserAI : MonoBehaviour
 
             if (horizontalDirection.sqrMagnitude > 0.001f &&
                 Vector3.Angle(
-                    transform.forward,
+                    Vector3.ProjectOnPlane(eyes != null ? eyes.forward : transform.forward, Vector3.up),
                     horizontalDirection
                 ) > fieldOfView * 0.5f)
             {
@@ -669,7 +670,7 @@ public class ChaserAI : MonoBehaviour
 
         if (cooldownTimer <= 0f &&
             IsWithinAttackDistance() &&
-            CanSeePlayer(false))
+            CanSeePlayer(true))
         {
             ChangeState(ChaserState.Attacking);
             return;
@@ -710,16 +711,15 @@ public class ChaserAI : MonoBehaviour
 
     void AttackBehaviour()
     {
-        FacePlayer();
-
         // Cancel the attack if the player escapes.
         if (!IsWithinAttackDistance() ||
-            !CanSeePlayer(false))
+            !CanSeePlayer(true))
         {
             ChangeState(ChaserState.Chasing);
             return;
         }
 
+        FacePlayer();
         attackTimer -= Time.deltaTime;
 
         if (attackTimer > 0f)
@@ -910,6 +910,27 @@ public class ChaserAI : MonoBehaviour
             TakeDamage(15f);
     }
 
+    void DrawVisionSector(Vector3 origin, Vector3 forward, float radius, float angle)
+    {
+        forward = Vector3.ProjectOnPlane(forward, Vector3.up).normalized;
+        if (forward.sqrMagnitude < 0.001f) forward = Vector3.forward;
+        radius = Mathf.Max(0f, radius);
+        angle = Mathf.Clamp(angle, 0f, 360f);
+        Vector3 first = origin + Quaternion.AngleAxis(-angle * 0.5f, Vector3.up) * forward * radius;
+        Vector3 previous = first;
+        for (int i = 1; i <= 48; i++)
+        {
+            Vector3 next = origin + Quaternion.AngleAxis(-angle * 0.5f + angle * i / 48f, Vector3.up) * forward * radius;
+            Gizmos.DrawLine(previous, next);
+            previous = next;
+        }
+        if (angle < 360f)
+        {
+            Gizmos.DrawLine(origin, first);
+            Gizmos.DrawLine(origin, previous);
+        }
+    }
+
     void OnDrawGizmosSelected()
     {
         Vector3 origin = eyes != null
@@ -917,33 +938,7 @@ public class ChaserAI : MonoBehaviour
             : transform.position;
 
         Gizmos.color = Color.green;
-
-        Gizmos.DrawWireSphere(
-            origin,
-            detectionRadius
-        );
-
-        Vector3 left = Quaternion.Euler(
-            0f,
-            -fieldOfView * 0.5f,
-            0f
-        ) * transform.forward;
-
-        Vector3 right = Quaternion.Euler(
-            0f,
-            fieldOfView * 0.5f,
-            0f
-        ) * transform.forward;
-
-        Gizmos.DrawRay(
-            origin,
-            left * detectionRadius
-        );
-
-        Gizmos.DrawRay(
-            origin,
-            right * detectionRadius
-        );
+        DrawVisionSector(origin, eyes != null ? eyes.forward : transform.forward, detectionRadius, fieldOfView);
 
         Gizmos.color = Color.red;
 

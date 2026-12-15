@@ -8,7 +8,7 @@ public class GhostWandering : MonoBehaviour
 
     [Header("Wandering Movement")]
     public float wanderSpeed = 1.5f;
-    public float rotationSpeed = 3f;
+    [Min(0f)] public float turnSpeedDegrees = 720f;
     public float arrivalDistance = 0.3f;
 
     [Header("Waypoint Waiting")]
@@ -19,6 +19,9 @@ public class GhostWandering : MonoBehaviour
     public float detectionRadius = 12f;
     public float loseRadius = 18f;
     public float losePlayerDelay = 5f;
+    [Range(0f, 360f)] public float fieldOfView = 360f;
+    public bool strictDetection = false;
+    [SerializeField] private bool playerVisible;
 
     public bool requireLineOfSight = true;
     public LayerMask obstructionLayers;
@@ -78,7 +81,8 @@ public class GhostWandering : MonoBehaviour
             return false;
         }
 
-        Transform target = playerDetectionTarget != null
+        Transform target = playerDetectionTarget != null &&
+            (playerDetectionTarget == player || playerDetectionTarget.IsChildOf(player))
             ? playerDetectionTarget
             : player;
 
@@ -91,11 +95,18 @@ public class GhostWandering : MonoBehaviour
 
         float distance = direction.magnitude;
 
-        float radius = playerDetected
+        float radius = playerDetected && !strictDetection
             ? Mathf.Max(detectionRadius, loseRadius)
             : detectionRadius;
 
-        bool canSeePlayer = distance <= radius;
+        bool canSeePlayer = distance <= Mathf.Max(0f, radius);
+        Vector3 flatDirection = Vector3.ProjectOnPlane(direction, Vector3.up);
+        Vector3 flatForward = Vector3.ProjectOnPlane(origin.forward, Vector3.up);
+        if (canSeePlayer && fieldOfView < 360f &&
+            flatDirection.sqrMagnitude > 0.000001f && flatForward.sqrMagnitude > 0.000001f)
+        {
+            canSeePlayer = Vector3.Angle(flatForward, flatDirection) <= fieldOfView * 0.5f;
+        }
 
         if (canSeePlayer &&
             requireLineOfSight &&
@@ -108,6 +119,13 @@ public class GhostWandering : MonoBehaviour
                 obstructionLayers,
                 QueryTriggerInteraction.Ignore
             );
+        }
+
+        playerVisible = canSeePlayer;
+        if (strictDetection && !canSeePlayer)
+        {
+            ResetDetection();
+            return false;
         }
 
         if (canSeePlayer)
@@ -148,6 +166,7 @@ public class GhostWandering : MonoBehaviour
             );
         }
 
+        playerVisible = false;
         playerDetected = false;
         lostPlayerTimer = 0f;
     }
@@ -277,25 +296,6 @@ public class GhostWandering : MonoBehaviour
         Vector3 targetPosition =
             waypoints[currentWaypoint].position;
 
-        Vector3 direction =
-            targetPosition - transform.position;
-
-        Vector3 lookDirection = direction;
-        lookDirection.y = 0f;
-
-        // Rotate towards the waypoint.
-        if (lookDirection.sqrMagnitude > 0.001f)
-        {
-            Quaternion targetRotation =
-                Quaternion.LookRotation(lookDirection);
-
-            transform.rotation = Quaternion.Slerp(
-                transform.rotation,
-                targetRotation,
-                rotationSpeed * dt
-            );
-        }
-
         Vector3 previousPosition =
             transform.position;
 
@@ -319,6 +319,18 @@ public class GhostWandering : MonoBehaviour
         }
 
         transform.position = desiredPosition;
+
+        Vector3 movement = desiredPosition - previousPosition;
+        movement.y = 0f;
+        if (movement.sqrMagnitude > 0.00000001f)
+        {
+            transform.rotation = Quaternion.RotateTowards(
+                transform.rotation,
+                Quaternion.LookRotation(movement),
+                turnSpeedDegrees * dt
+            );
+        }
+
 
         float remainingDistance = Vector3.Distance(
             transform.position,
@@ -416,25 +428,41 @@ public class GhostWandering : MonoBehaviour
     // DEBUG GIZMOS
     // ========================================
 
+    void DrawVisionSector(Vector3 origin, Vector3 forward, float radius, float angle)
+    {
+        forward = Vector3.ProjectOnPlane(forward, Vector3.up).normalized;
+        if (forward.sqrMagnitude < 0.001f) forward = Vector3.forward;
+        radius = Mathf.Max(0f, radius);
+        angle = Mathf.Clamp(angle, 0f, 360f);
+        Vector3 first = origin + Quaternion.AngleAxis(-angle * 0.5f, Vector3.up) * forward * radius;
+        Vector3 previous = first;
+        for (int i = 1; i <= 48; i++)
+        {
+            Vector3 next = origin + Quaternion.AngleAxis(-angle * 0.5f + angle * i / 48f, Vector3.up) * forward * radius;
+            Gizmos.DrawLine(previous, next);
+            previous = next;
+        }
+        if (angle < 360f)
+        {
+            Gizmos.DrawLine(origin, first);
+            Gizmos.DrawLine(origin, previous);
+        }
+    }
+
     void OnDrawGizmosSelected()
     {
         Vector3 origin = detectionOrigin != null
             ? detectionOrigin.position
             : transform.position;
 
+        Vector3 forward = detectionOrigin != null ? detectionOrigin.forward : transform.forward;
         Gizmos.color = Color.green;
-
-        Gizmos.DrawWireSphere(
-            origin,
-            detectionRadius
-        );
-
-        Gizmos.color = Color.red;
-
-        Gizmos.DrawWireSphere(
-            origin,
-            Mathf.Max(detectionRadius, loseRadius)
-        );
+        DrawVisionSector(origin, forward, detectionRadius, fieldOfView);
+        if (!strictDetection)
+        {
+            Gizmos.color = Color.red;
+            DrawVisionSector(origin, forward, Mathf.Max(detectionRadius, loseRadius), fieldOfView);
+        }
 
         if (waypoints == null)
             return;
