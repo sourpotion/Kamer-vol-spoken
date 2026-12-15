@@ -16,6 +16,8 @@ GameObject:
   - component: {fileID: 6805925766879298890}
   - component: {fileID: 2795759770057357052}
   - component: {fileID: 2489991251408732896}
+  - component: {fileID: 5808570385369660776}
+  - component: {fileID: 9042841521210070946}
   m_Layer: 3
   m_Name: ChefGhost
   m_TagString: Untagged
@@ -134,7 +136,7 @@ MonoBehaviour:
   player: {fileID: 0}
   playerHealth: {fileID: 0}
   ghostRenderer: {fileID: 2891836207034559643}
-  wandering: {fileID: 0}
+  wandering: {fileID: 2795759770057357052}
   territory: {fileID: 0}
   passiveMaterial: {fileID: 2100000, guid: a2509191c44971045bae9fd6a1cff091, type: 2}
   aggravatedMaterial: {fileID: 2100000, guid: 045d0875ffc8fc74f8ff8cd79bcd014c, type: 2}
@@ -155,8 +157,8 @@ MonoBehaviour:
   rotationSpeed: 5
   minBehaviourDuration: 2
   maxBehaviourDuration: 5
-  minOrbitDistance: 4.5
-  maxOrbitDistance: 8
+  minOrbitDistance: 1.8
+  maxOrbitDistance: 2.4
   distanceChangeSpeed: 2
   stopChance: 0.25
   floatAmplitude: 0.3
@@ -180,6 +182,9 @@ MonoBehaviour:
   cooldownDuration: 3
   simplifiedAI: 0
   playerDetected: 0
+  chaser: {fileID: 0}
+  usingChaserAI: 0
+  activeModifier: {fileID: 0}
   debugLogs: 1
 --- !u!54 &6805925766879298890
 Rigidbody:
@@ -233,7 +238,7 @@ MonoBehaviour:
   requireLineOfSight: 1
   obstructionLayers:
     serializedVersion: 2
-    m_Bits: 0
+    m_Bits: 65
   detectionOrigin: {fileID: 0}
   playerDetectionTarget: {fileID: 0}
   territory: {fileID: 0}
@@ -256,7 +261,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ChefGhost
   ghost: {fileID: 1757937979273660516}
-  knifePrefab: {fileID: 919132149155446097, guid: a4d1f53783dad104e849cecd71bcbc45, type: 3}
+  knifePrefab: {fileID: 2912607649705405730, guid: 9878fcbd140809744bfcc388da7fdf54, type: 3}
   throwOrigin: {fileID: 6416738459943285123}
   playerAimTarget: {fileID: 0}
   minThrowInterval: 3
@@ -268,7 +273,7 @@ MonoBehaviour:
   spawnOffset: 0.6
   obstructionLayers:
     serializedVersion: 2
-    m_Bits: 0
+    m_Bits: 65
   throwWarningMaterial: {fileID: 2100000, guid: 55fa12dc7870f1e46b6a7f8617949a86, type: 2}
   warningEffect: {fileID: 0}
   audioSource: {fileID: 0}
@@ -277,3 +282,40 @@ MonoBehaviour:
   debugLogs: 1
   chefState: 0
   throwTimer: 0
+--- !u!114 &5808570385369660776
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2439543285905775530}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fab0c1af66ece7b44ba729448094b893, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GhostSpatialAudio
+  clip: {fileID: 8300000, guid: 16fba6d30ed741d4a9fdd6e79ee2f3ac, type: 3}
+  volume: 0.3
+  nearDistance: 1
+  farDistance: 7
+  periodicTest: 1
+  testInterval: 3
+--- !u!114 &9042841521210070946
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2439543285905775530}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9664cb2bf91b53f4e8ee933d359f48eb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ProximityHapticSource
+  detectionRange: 3
+  minimumStrength: 0.06
+  maximumStrength: 0.25
+  pulseDuration: 0.06
+  nearPulseInterval: 0.55
+  farPulseInterval: 0.85
+  controllers: 0

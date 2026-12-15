@@ -1966,7 +1966,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WalkableTeleportArea
   m_InteractionManager: {fileID: 0}
-  m_Colliders: []
+  m_Colliders:
+  - {fileID: 878006229}
+  - {fileID: 674277017}
+  - {fileID: 1831310305}
+  - {fileID: 1553979644}
   m_InteractionLayers:
     m_Bits: 2147483648
   m_DistanceCalculationMode: 1
@@ -2038,7 +2042,7 @@ MonoBehaviour:
       m_Calls: []
   obstacles:
     serializedVersion: 2
-    m_Bits: 1
+    m_Bits: 65
   minimumRadius: 0.25
   player: {fileID: 2002499781}
   session: {fileID: 1960314754}
@@ -4067,11 +4071,6 @@ MonoBehaviour:
   session: {fileID: 1960314754}
   leftController: {fileID: 205567443}
   rightController: {fileID: 205567442}
---- !u!4 &2002499795 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 1505499098513218528, guid: 8e8d56a07aa245e4ab416583e9fdbeea, type: 3}
-  m_PrefabInstance: {fileID: 2002499780}
-  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &2010262327
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -4457,7 +4456,7 @@ PrefabInstance:
     - target: {fileID: 1757937979273660516, guid: 7a592e238490565408f642b37c0131f8, type: 3}
       propertyPath: player
       value: 
-      objectReference: {fileID: 2002499795}
+      objectReference: {fileID: 2002499791}
     - target: {fileID: 1757937979273660516, guid: 7a592e238490565408f642b37c0131f8, type: 3}
       propertyPath: territory
       value: 
@@ -4480,7 +4479,7 @@ PrefabInstance:
       objectReference: {fileID: 2002499793}
     - target: {fileID: 1757937979273660516, guid: 7a592e238490565408f642b37c0131f8, type: 3}
       propertyPath: orbitDistance
-      value: 5
+      value: 2.2
       objectReference: {fileID: 0}
     - target: {fileID: 1757937979273660516, guid: 7a592e238490565408f642b37c0131f8, type: 3}
       propertyPath: aggravatedSpeed
@@ -4497,7 +4496,7 @@ PrefabInstance:
     - target: {fileID: 2489991251408732896, guid: 7a592e238490565408f642b37c0131f8, type: 3}
       propertyPath: playerAimTarget
       value: 
-      objectReference: {fileID: 2002499795}
+      objectReference: {fileID: 2002499791}
     - target: {fileID: 2489991251408732896, guid: 7a592e238490565408f642b37c0131f8, type: 3}
       propertyPath: maximumThrowDistance
       value: 5
@@ -4525,7 +4524,7 @@ PrefabInstance:
     - target: {fileID: 2795759770057357052, guid: 7a592e238490565408f642b37c0131f8, type: 3}
       propertyPath: playerDetectionTarget
       value: 
-      objectReference: {fileID: 2002499795}
+      objectReference: {fileID: 2002499791}
     - target: {fileID: 2795759770057357052, guid: 7a592e238490565408f642b37c0131f8, type: 3}
       propertyPath: 'waypoints.Array.data[0]'
       value: 
