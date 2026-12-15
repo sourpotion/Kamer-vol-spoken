@@ -320,6 +320,17 @@ MonoBehaviour:
   debugLogs: 1
   playerInsideTerritory: 0
   simplifiedAI: 0
+--- !u!114 &486705306 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 2795759770057357052, guid: 6729f4a8d06a48347a625198012f3df6, type: 3}
+  m_PrefabInstance: {fileID: 1755719878}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 486705293}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 91958093c711eb84eaaca15fa328f773, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GhostWandering
 --- !u!108 &492473433 stripped
 Light:
   m_CorrespondingSourceObject: {fileID: 6499039990479407967, guid: 9266fe406fe14cd4ca8c0399fd1bd39e, type: 3}
@@ -1267,6 +1278,14 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 520530000}
     - target: {fileID: 1757937979273660516, guid: 6729f4a8d06a48347a625198012f3df6, type: 3}
+      propertyPath: territory
+      value: 
+      objectReference: {fileID: 486705303}
+    - target: {fileID: 1757937979273660516, guid: 6729f4a8d06a48347a625198012f3df6, type: 3}
+      propertyPath: wandering
+      value: 
+      objectReference: {fileID: 486705306}
+    - target: {fileID: 1757937979273660516, guid: 6729f4a8d06a48347a625198012f3df6, type: 3}
       propertyPath: playerHealth
       value: 
       objectReference: {fileID: 520529999}
@@ -1314,6 +1333,10 @@ PrefabInstance:
       propertyPath: passiveMaterial
       value: 
       objectReference: {fileID: 2100000, guid: 727f87098255ad04987a60f5f08390bc, type: 2}
+    - target: {fileID: 3926835038244961328, guid: 6729f4a8d06a48347a625198012f3df6, type: 3}
+      propertyPath: playerAimTarget
+      value: 
+      objectReference: {fileID: 1926268335}
     - target: {fileID: 3926835038244961328, guid: 6729f4a8d06a48347a625198012f3df6, type: 3}
       propertyPath: attackingMaterial
       value: 
