@@ -23,6 +23,10 @@ public class GhostAI : MonoBehaviour
     public Renderer ghostRenderer;
     public GhostWandering wandering;
     public GhostTerritory territory;
+    [SerializeField] private LandlordGhost landlord;
+
+    public bool IsImmortal =>
+        landlord != null && landlord.IsImmortal;
 
     [Header("Materials")]
     public Material passiveMaterial;
@@ -201,6 +205,8 @@ public class GhostAI : MonoBehaviour
     void Awake()
     {
         ResolveSharedReferences();
+
+        landlord = GetComponent<LandlordGhost>();
 
         chaser = GetComponent<ChaserAI>();
         usingChaserAI = chaser != null;
@@ -525,6 +531,22 @@ public class GhostAI : MonoBehaviour
                 CooldownBehaviour();
                 break;
         }
+    }
+
+    public bool TryExternalKnockback(Vector3 direction)
+    {
+        if (usingChaserAI ||
+            isDead ||
+            isInvulnerable ||
+            currentState == GhostState.Retreating ||
+            currentState == GhostState.Knockback)
+        {
+            return false;
+        }
+
+        ApplyKnockback(direction);
+
+        return currentState == GhostState.Knockback;
     }
 
     // ========================================
@@ -1276,6 +1298,14 @@ public class GhostAI : MonoBehaviour
         lastLightHitTime = Time.time;
         isExposedToLight = true;
 
+        if (landlord != null)
+        {
+            landlord.OnFlashlightHit();
+
+            if (landlord.IsImmortal)
+                return;
+        }
+
         TakeDamage(damage);
     }
 
@@ -1284,13 +1314,12 @@ public class GhostAI : MonoBehaviour
     // ========================================
 
     public void ReceiveProjectileDamage(
-        float damage,
-        Vector3 hitDirection)
+     float damage,
+     Vector3 hitDirection)
     {
         if (IsDead || damage <= 0f)
             return;
 
-        // Chaser takes damage without knockback.
         if (usingChaserAI && chaser != null)
         {
             chaser.ReceiveProjectileDamage(
@@ -1303,18 +1332,21 @@ public class GhostAI : MonoBehaviour
         }
 
         if (isInvulnerable)
+            return;
+
+        // Landlord-specific projectile behaviour.
+        if (landlord != null)
         {
-            if (debugLogs)
-            {
-                Debug.Log(
-                    "[GhostAI] Projectile blocked by I-frames.",
-                    this
-                );
-            }
+            if (!landlord.IsImmortal)
+                TakeDamage(damage);
+
+            if (!IsDead && !IsInvulnerable)
+                landlord.OnProjectileHit(hitDirection);
 
             return;
         }
 
+        // Standard ghost behaviour.
         bool wasAttacking =
             currentState == GhostState.Attacking;
 
@@ -1358,6 +1390,11 @@ public class GhostAI : MonoBehaviour
         }
 
         if (isInvulnerable)
+            return;
+
+        // All health damage is blocked until
+        // the Landlord's condition is fulfilled.
+        if (IsImmortal)
             return;
 
         float newHealth = Mathf.Max(

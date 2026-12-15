@@ -296,12 +296,7 @@ GameObject:
   m_CorrespondingSourceObject: {fileID: 2439543285905775530, guid: 6729f4a8d06a48347a625198012f3df6, type: 3}
   m_PrefabInstance: {fileID: 1755719878}
   m_PrefabAsset: {fileID: 0}
---- !u!23 &486705300 stripped
-MeshRenderer:
-  m_CorrespondingSourceObject: {fileID: 2891836207034559643, guid: 6729f4a8d06a48347a625198012f3df6, type: 3}
-  m_PrefabInstance: {fileID: 1755719878}
-  m_PrefabAsset: {fileID: 0}
---- !u!114 &486705303
+--- !u!114 &486705312
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -310,27 +305,20 @@ MonoBehaviour:
   m_GameObject: {fileID: 486705293}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fb617f445fda0314ba949e23c778ae08, type: 3}
+  m_Script: {fileID: 11500000, guid: 1c2b8d35f2f480049adb020cce6e0340, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::GhostTerritory
-  allowedRooms:
-  - {fileID: 270509722}
-  simplifiedUpdateInterval: 0.2
-  simplifiedWanderSpeed: 0.5
+  m_EditorClassIdentifier: Assembly-CSharp::LandlordGhost
+  conditionMet: 0
+  projectileKnockback: 1
+  projectileKnockbackCooldown: 0.6
+  flashlightKnockback: 1
+  flashlightExposureRequired: 1.5
+  flashlightKnockbackCooldown: 3
+  exposureResetDelay: 0.2
   debugLogs: 1
-  playerInsideTerritory: 0
-  simplifiedAI: 0
---- !u!114 &486705306 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 2795759770057357052, guid: 6729f4a8d06a48347a625198012f3df6, type: 3}
-  m_PrefabInstance: {fileID: 1755719878}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 486705293}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 91958093c711eb84eaaca15fa328f773, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::GhostWandering
+  flashlightExposure: 0
+  projectileCooldown: 0
+  flashlightCooldown: 0
 --- !u!108 &492473433 stripped
 Light:
   m_CorrespondingSourceObject: {fileID: 6499039990479407967, guid: 9266fe406fe14cd4ca8c0399fd1bd39e, type: 3}
@@ -1278,36 +1266,36 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 520530000}
     - target: {fileID: 1757937979273660516, guid: 6729f4a8d06a48347a625198012f3df6, type: 3}
-      propertyPath: territory
+      propertyPath: landlord
       value: 
-      objectReference: {fileID: 486705303}
-    - target: {fileID: 1757937979273660516, guid: 6729f4a8d06a48347a625198012f3df6, type: 3}
-      propertyPath: wandering
-      value: 
-      objectReference: {fileID: 486705306}
+      objectReference: {fileID: 486705312}
     - target: {fileID: 1757937979273660516, guid: 6729f4a8d06a48347a625198012f3df6, type: 3}
       propertyPath: playerHealth
       value: 
       objectReference: {fileID: 520529999}
     - target: {fileID: 2439543285905775530, guid: 6729f4a8d06a48347a625198012f3df6, type: 3}
       propertyPath: m_Name
-      value: BabyGhost
+      value: LandlordGhost
       objectReference: {fileID: 0}
     - target: {fileID: 2795759770057357052, guid: 6729f4a8d06a48347a625198012f3df6, type: 3}
-      propertyPath: territory
+      propertyPath: loseRadius
+      value: 7
+      objectReference: {fileID: 0}
+    - target: {fileID: 2795759770057357052, guid: 6729f4a8d06a48347a625198012f3df6, type: 3}
+      propertyPath: detectionOrigin
       value: 
-      objectReference: {fileID: 486705303}
+      objectReference: {fileID: 1926268335}
+    - target: {fileID: 2795759770057357052, guid: 6729f4a8d06a48347a625198012f3df6, type: 3}
+      propertyPath: detectionRadius
+      value: 6
+      objectReference: {fileID: 0}
     - target: {fileID: 2795759770057357052, guid: 6729f4a8d06a48347a625198012f3df6, type: 3}
       propertyPath: strictDetection
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 2795759770057357052, guid: 6729f4a8d06a48347a625198012f3df6, type: 3}
       propertyPath: requireLineOfSight
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 2795759770057357052, guid: 6729f4a8d06a48347a625198012f3df6, type: 3}
-      propertyPath: waypoints.Array.size
-      value: 5
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 2795759770057357052, guid: 6729f4a8d06a48347a625198012f3df6, type: 3}
       propertyPath: playerDetectionTarget
@@ -1334,49 +1322,13 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 431374371}
     - target: {fileID: 3926835038244961328, guid: 6729f4a8d06a48347a625198012f3df6, type: 3}
-      propertyPath: eyes
-      value: 
-      objectReference: {fileID: 1926268335}
-    - target: {fileID: 3926835038244961328, guid: 6729f4a8d06a48347a625198012f3df6, type: 3}
       propertyPath: player
       value: 
       objectReference: {fileID: 520530000}
     - target: {fileID: 3926835038244961328, guid: 6729f4a8d06a48347a625198012f3df6, type: 3}
-      propertyPath: territory
-      value: 
-      objectReference: {fileID: 486705303}
-    - target: {fileID: 3926835038244961328, guid: 6729f4a8d06a48347a625198012f3df6, type: 3}
-      propertyPath: fieldOfView
-      value: 44
-      objectReference: {fileID: 0}
-    - target: {fileID: 3926835038244961328, guid: 6729f4a8d06a48347a625198012f3df6, type: 3}
       propertyPath: playerHealth
       value: 
       objectReference: {fileID: 520529999}
-    - target: {fileID: 3926835038244961328, guid: 6729f4a8d06a48347a625198012f3df6, type: 3}
-      propertyPath: enemyRenderer
-      value: 
-      objectReference: {fileID: 486705300}
-    - target: {fileID: 3926835038244961328, guid: 6729f4a8d06a48347a625198012f3df6, type: 3}
-      propertyPath: detectionRadius
-      value: 6
-      objectReference: {fileID: 0}
-    - target: {fileID: 3926835038244961328, guid: 6729f4a8d06a48347a625198012f3df6, type: 3}
-      propertyPath: enragedMaterial
-      value: 
-      objectReference: {fileID: 2100000, guid: 045d0875ffc8fc74f8ff8cd79bcd014c, type: 2}
-    - target: {fileID: 3926835038244961328, guid: 6729f4a8d06a48347a625198012f3df6, type: 3}
-      propertyPath: passiveMaterial
-      value: 
-      objectReference: {fileID: 2100000, guid: 727f87098255ad04987a60f5f08390bc, type: 2}
-    - target: {fileID: 3926835038244961328, guid: 6729f4a8d06a48347a625198012f3df6, type: 3}
-      propertyPath: playerAimTarget
-      value: 
-      objectReference: {fileID: 1926268335}
-    - target: {fileID: 3926835038244961328, guid: 6729f4a8d06a48347a625198012f3df6, type: 3}
-      propertyPath: attackingMaterial
-      value: 
-      objectReference: {fileID: 2100000, guid: e39203430b41c734fbc07b381e843943, type: 2}
     - target: {fileID: 6416738459943285123, guid: 6729f4a8d06a48347a625198012f3df6, type: 3}
       propertyPath: m_LocalPosition.x
       value: 6.26012
@@ -1417,13 +1369,19 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
-    m_RemovedComponents: []
+    - target: {fileID: 8694105858815023168, guid: 6729f4a8d06a48347a625198012f3df6, type: 3}
+      propertyPath: 'allowedRooms.Array.data[0]'
+      value: 
+      objectReference: {fileID: 270509722}
+    m_RemovedComponents:
+    - {fileID: 3926835038244961328, guid: 6729f4a8d06a48347a625198012f3df6, type: 3}
+    - {fileID: 8923123437827317528, guid: 6729f4a8d06a48347a625198012f3df6, type: 3}
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 2439543285905775530, guid: 6729f4a8d06a48347a625198012f3df6, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 486705303}
+      addedObject: {fileID: 486705312}
   m_SourcePrefab: {fileID: 100100000, guid: 6729f4a8d06a48347a625198012f3df6, type: 3}
 --- !u!4 &1883428135 stripped
 Transform:

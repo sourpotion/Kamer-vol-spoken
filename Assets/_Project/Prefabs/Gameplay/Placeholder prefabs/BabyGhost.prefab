@@ -48,6 +48,7 @@ GameObject:
   - component: {fileID: 2795759770057357052}
   - component: {fileID: 8923123437827317528}
   - component: {fileID: 3926835038244961328}
+  - component: {fileID: 8694105858815023168}
   m_Layer: 3
   m_Name: BabyGhost
   m_TagString: Untagged
@@ -64,7 +65,7 @@ Transform:
   m_GameObject: {fileID: 2439543285905775530}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -6.2675, y: -0, z: 0.61612}
+  m_LocalPosition: {x: 6.26012, y: 1.1180348, z: -5.95}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -167,8 +168,8 @@ MonoBehaviour:
   player: {fileID: 0}
   playerHealth: {fileID: 0}
   ghostRenderer: {fileID: 2891836207034559643}
-  wandering: {fileID: 0}
-  territory: {fileID: 0}
+  wandering: {fileID: 2795759770057357052}
+  territory: {fileID: 8694105858815023168}
   passiveMaterial: {fileID: 2100000, guid: a2509191c44971045bae9fd6a1cff091, type: 2}
   aggravatedMaterial: {fileID: 2100000, guid: 045d0875ffc8fc74f8ff8cd79bcd014c, type: 2}
   attackingMaterial: {fileID: 2100000, guid: e39203430b41c734fbc07b381e843943, type: 2}
@@ -256,23 +257,31 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 91958093c711eb84eaaca15fa328f773, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GhostWandering
-  waypoints: []
+  waypoints:
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
   randomWaypoints: 1
   wanderSpeed: 1.5
-  rotationSpeed: 3
+  turnSpeedDegrees: 720
   arrivalDistance: 0.3
   minWaitTime: 1
   maxWaitTime: 3
   detectionRadius: 12
   loseRadius: 18
   losePlayerDelay: 5
+  fieldOfView: 360
+  strictDetection: 1
+  playerVisible: 0
   requireLineOfSight: 1
   obstructionLayers:
     serializedVersion: 2
     m_Bits: 0
   detectionOrigin: {fileID: 0}
   playerDetectionTarget: {fileID: 0}
-  territory: {fileID: 0}
+  territory: {fileID: 8694105858815023168}
   debugLogs: 1
   playerDetected: 0
   currentWaypoint: -1
@@ -316,13 +325,13 @@ MonoBehaviour:
   currentState: 0
   player: {fileID: 0}
   playerHealth: {fileID: 0}
-  eyes: {fileID: 0}
-  playerAimTarget: {fileID: 0}
-  territory: {fileID: 0}
-  enemyRenderer: {fileID: 0}
-  passiveMaterial: {fileID: 0}
-  enragedMaterial: {fileID: 0}
-  attackingMaterial: {fileID: 0}
+  eyes: {fileID: 3902887677455996930}
+  playerAimTarget: {fileID: 3902887677455996930}
+  territory: {fileID: 8694105858815023168}
+  enemyRenderer: {fileID: 2891836207034559643}
+  passiveMaterial: {fileID: 2100000, guid: 727f87098255ad04987a60f5f08390bc, type: 2}
+  enragedMaterial: {fileID: 2100000, guid: 045d0875ffc8fc74f8ff8cd79bcd014c, type: 2}
+  attackingMaterial: {fileID: 2100000, guid: e39203430b41c734fbc07b381e843943, type: 2}
   maxHealth: 150
   currentHealth: 0
   waypoints: []
@@ -330,15 +339,15 @@ MonoBehaviour:
   patrolSpeed: 2
   waypointWaitTime: 2
   waypointArrivalDistance: 0.4
-  detectionRadius: 12
-  fieldOfView: 120
+  detectionRadius: 6
+  fieldOfView: 44
   obstructionLayers:
     serializedVersion: 2
     m_Bits: 0
   detectionInterval: 0.1
   loseSightDelay: 2
   chaseSpeed: 5
-  rotationSpeed: 8
+  turnSpeedDegrees: 720
   repathInterval: 0.15
   searchDuration: 5
   attackDistance: 1.5
@@ -354,3 +363,22 @@ MonoBehaviour:
   exposedToLight: 0
   currentWaypoint: -1
   lastKnownPosition: {x: 0, y: 0, z: 0}
+--- !u!114 &8694105858815023168
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2439543285905775530}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fb617f445fda0314ba949e23c778ae08, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GhostTerritory
+  allowedRooms:
+  - {fileID: 0}
+  simplifiedUpdateInterval: 0.2
+  simplifiedWanderSpeed: 0.5
+  debugLogs: 1
+  playerInsideTerritory: 0
+  simplifiedAI: 0
