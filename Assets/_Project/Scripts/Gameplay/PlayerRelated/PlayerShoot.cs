@@ -1,7 +1,9 @@
 using UnityEngine;
 
+
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
+[RequireComponent(typeof(GunAmmo))]
 #endif
 
 public class PlayerShoot : MonoBehaviour
@@ -15,11 +17,13 @@ public class PlayerShoot : MonoBehaviour
     public float fireCooldown = 0.5f;
 
     public float spawnOffset = 0.2f;
+    private GunAmmo ammo;
 
     private float nextFireTime;
 
     void Awake()
     {
+        ammo = GetComponent<GunAmmo>();
         if (flashlight == null)
         {
             flashlight = GetComponentInChildren<Light>();
@@ -53,6 +57,9 @@ public class PlayerShoot : MonoBehaviour
             Debug.LogWarning("PlayerShoot is missing a reference.");
             return;
         }
+
+        if (!ammo.TryConsumeAmmo())
+            return;
 
         Transform origin = flashlight.transform;
 
