@@ -144,6 +144,19 @@ public static class LockAndClothSimulation
             Check(!linen.TryCut(center,Vector3.up*3,.85f),"second cut ignored");
             hand.transform.position+=Vector3.right*.9f;
             yield return Settle();
+            // In Main Scene the linen now guards a solid door. Swing it clear first.
+            foreach (var passage in Object.FindObjectsByType<SwingDoor>(FindObjectsSortMode.None))
+            {
+                if (passage.barrier != linen) continue;
+                for (int i = 0; i < 10 && Mathf.Abs(passage.Angle) < 88; ++i)
+                {
+                    var point = passage.transform.TransformPoint(passage.leaf.center);
+                    var normal = passage.frontGrip.forward;
+                    SwingDoor.Push(point - normal * .08f, point + normal * .01f);
+                    Physics.SyncTransforms();
+                }
+                Check(Mathf.Abs(passage.Angle) >= 88, "cut frees swinging door");
+            }
             Physics.SyncTransforms();
             var feet=new Vector3(center.x,7.65f,center.z-.6f);
             Check(!Physics.CapsuleCast(feet+Vector3.up*.31f,feet+Vector3.up*1.45f,.24f,Vector3.forward,1.2f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore),"player-sized capsule clears opened doorway");

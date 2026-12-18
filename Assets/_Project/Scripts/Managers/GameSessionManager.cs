@@ -14,7 +14,7 @@ using UnityEngine.XR.Interaction.Toolkit.Inputs.Simulation;
 
 public sealed class GameSessionManager : MonoBehaviour
 {
-    public enum Screen { Home, Loading, Playing, Paused, Settings, Dead }
+    public enum Screen { Home, Loading, Playing, Paused, Settings, Dead, Ended }
     public Screen State { get; private set; }
     public event System.Action<Screen> StateChanged;
     public event System.Action SessionReset;
@@ -173,6 +173,11 @@ public sealed class GameSessionManager : MonoBehaviour
         if (State == Screen.Playing) Show(Screen.Paused);
         else if (State == Screen.Settings || State == Screen.Paused) Show(Screen.Playing);
     }
+    public void EndGame()
+    {
+        if (State == Screen.Playing) Show(Screen.Ended);
+    }
+
     void Show(Screen next)
     {
         var previous = State;
@@ -196,7 +201,7 @@ public sealed class GameSessionManager : MonoBehaviour
         StateChanged?.Invoke(next);
         ApplyMovement();
         UpdateComfort();
-        bool visible = next != Screen.Playing;
+        bool visible = next != Screen.Playing && next != Screen.Ended;
         if (visible && (previous == Screen.Playing || next == Screen.Home))
             PlacePanel();
         if (visible)

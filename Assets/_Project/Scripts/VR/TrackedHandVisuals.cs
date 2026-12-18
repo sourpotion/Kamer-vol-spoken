@@ -9,6 +9,27 @@ public sealed class TrackedHandVisuals : MonoBehaviour
     public Transform trackingSpace;
     public Transform palm, thumb, index, middle, ring, little;
     readonly List<XRHandSubsystem> systems = new();
+    public Vector3 PalmPosition { get; private set; }
+    public bool HasPalm { get; private set; }
+    Transform grip;
+
+    public void SetGrip(Transform target)
+    {
+        grip = target;
+        if (target) ShowGrip();
+        else if (systems.Count > 0) UpdatePose(systems[0], default, default);
+    }
+
+    void ShowGrip()
+    {
+        float side = left ? -1 : 1;
+        palm.SetPositionAndRotation(grip.TransformPoint(0, 0, -.035f), grip.rotation);
+        thumb.position = grip.TransformPoint(-side * .035f, .022f, 0);
+        index.position = grip.TransformPoint(-side * .018f, .032f, .021f);
+        middle.position = grip.TransformPoint(-side * .021f, .011f, .024f);
+        ring.position = grip.TransformPoint(-side * .021f, -.01f, .024f);
+        little.position = grip.TransformPoint(-side * .016f, -.03f, .018f);
+    }
 
     void Awake()
     {
@@ -26,10 +47,14 @@ public sealed class TrackedHandVisuals : MonoBehaviour
     {
         foreach (var system in systems) system.updatedHands -= UpdatePose;
         systems.Clear();
+        HasPalm = false;
     }
     void UpdatePose(XRHandSubsystem system, XRHandSubsystem.UpdateSuccessFlags flags, XRHandSubsystem.UpdateType step)
     {
         var hand = left ? system.leftHand : system.rightHand;
+        HasPalm = hand.GetJoint(XRHandJointID.Palm).TryGetPose(out var raw);
+        if (HasPalm) PalmPosition = trackingSpace.TransformPoint(raw.position);
+        if (grip && HasPalm) { ShowGrip(); return; }
         Place(palm,hand.GetJoint(XRHandJointID.Palm));
         Place(thumb,hand.GetJoint(XRHandJointID.ThumbTip));
         Place(index,hand.GetJoint(XRHandJointID.IndexTip));
